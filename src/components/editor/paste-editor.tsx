@@ -6,7 +6,8 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { ActionIcon } from "../action-icon";
 import { enhanceMarkdown } from "../markdown/enhance";
-import { clearDraft, forgetPaste, loadDraft, rememberPaste, saveDraft, savedEditKey, type Draft } from "../../lib/local";
+import { clearDraft, forgetPaste, loadDraft, saveDraft, savedEditKey, type Draft } from "../../lib/local";
+import { DeletedResult, PublishedResult } from "./paste-results";
 
 const utf8 = new TextEncoder();
 const MAX_BYTES = 512 * 1024;
@@ -252,24 +253,11 @@ export function PasteEditor(props: Props) {
   }
 
   if (deleted) {
-    return <section className="glass-surface result-panel"><h2>Paste deleted</h2><p>The paste is gone. Its link no longer works.</p><Link className="button primary" href="/new"><ActionIcon name="create" />Write a new paste</Link></section>;
+    return <DeletedResult slug={editSlug!} />;
   }
 
   if (created) {
-    return (
-      <section className="glass-surface result-panel" aria-label="Publishing result">
-        <h2>Your paste is published</h2>
-        <p>You can share the link now. Save the edit key before you leave this screen.</p>
-        <dl className="result-fields">
-          <div><dt>Public URL</dt><dd><a href={`/${created.slug}`}>{created.url}</a><button className="button secondary" type="button" onClick={() => void copy(created.url, "URL")}><ActionIcon name="copy" />Copy URL</button></dd></div>
-          <div><dt>Edit key (shown once)</dt><dd><code>{created.editKey}</code><button className="button secondary" type="button" onClick={() => void copy(created.editKey, "Edit key")}><ActionIcon name="copy" />Copy edit key</button></dd></div>
-        </dl>
-        <p className="message warning">Keep a copy of this key, for example in a password manager. We can&apos;t recover it. Without it, you can&apos;t edit or delete this paste.</p>
-        <label className="remember-key"><input type="checkbox" onChange={(event) => event.target.checked ? rememberPaste({ slug: created.slug, title, editKey: created.editKey }) : forgetPaste(created.slug)} />Save the edit key in this browser<span>Anyone using this browser profile can access it. Clearing site data removes it. Keep a separate copy too.</span></label>
-        {notice && <p className="message" role="status">{notice}</p>}
-        <nav className="result-actions" aria-label="Published paste"><Link className="button primary" href={`/${created.slug}`}><ActionIcon name="view" />Open paste</Link><Link className="button secondary" href={`/${created.slug}/edit`}><ActionIcon name="edit" />Edit paste</Link><button className="button secondary" type="button" onClick={() => { initial.current = ""; setCreated(null); setContent(""); setTitle(""); setSlug(""); setExpiry("never"); setPreview({ source: "", html: "", error: "" }); setNotice(""); setTab("Text"); }}><ActionIcon name="create" />New paste</button></nav>
-      </section>
-    );
+    return <PublishedResult paste={created} title={title} notice={notice} onCopy={(value, label) => void copy(value, label)} onNew={() => { initial.current = ""; setEditorReady(false); setCreated(null); setContent(""); setTitle(""); setSlug(""); setExpiry("never"); setPreview({ source: "", html: "", error: "" }); setNotice(""); setTab("Text"); }} />;
   }
 
   return (
@@ -307,9 +295,9 @@ export function PasteEditor(props: Props) {
           <span className="workspace-format">Markdown</span>
         </div>
 
-        <div id={`${id}-panel-Text`} role="tabpanel" aria-labelledby={`${id}-tab-Text`} hidden={tab !== "Text"} className="text-pane">
+        <div id={`${id}-panel-Text`} role="tabpanel" aria-labelledby={`${id}-tab-Text`} hidden={tab !== "Text"} className="text-pane" aria-busy={!editorReady}>
           <div className="editor-host" ref={editorRef} />
-          {empty && <div className="editor-placeholder" aria-hidden="true">{editorReady ? <>Write or paste your Markdown here.<span>Need the syntax? Open the How tab.</span></> : "Loading editor…"}</div>}
+          {editorReady && empty && <div className="editor-placeholder" aria-hidden="true">Write or paste your Markdown here.<span>Need the syntax? Open the How tab.</span></div>}
         </div>
         <div id={`${id}-panel-Preview`} role="tabpanel" aria-labelledby={`${id}-tab-Preview`} hidden={tab !== "Preview"} className="preview-pane" tabIndex={0} aria-busy={previewPending}>
           <div className="preview-status" role="status">{previewPending ? "Loading preview…" : ""}</div>
@@ -416,7 +404,10 @@ export function PasteEditor(props: Props) {
             )}
           </div>
         </div>
-        <div className="workspace-status"><span>{dirty ? "Unsaved changes" : editing ? "Published version" : "New paste"}</span><span className={overLimit ? "limit-error" : ""}>{bytes.toLocaleString("en-US")} / {MAX_BYTES.toLocaleString("en-US")} bytes{overLimit ? " (over limit)" : ""}</span></div>
+        <div className="workspace-status">
+          <span className="workspace-state" role="status">{!editorReady ? <><ActionIcon name="loading" />Loading editor…</> : dirty ? "Unsaved changes" : editing ? "Published version" : "New paste"}</span>
+          <span hidden={!editorReady} className={`workspace-bytes${overLimit ? " limit-error" : ""}`}>{bytes.toLocaleString("en-US")} / {MAX_BYTES.toLocaleString("en-US")} bytes{overLimit ? " (over limit)" : ""}</span>
+        </div>
       </div>
 
       <details className="paste-options" open={optionsOpen}>
