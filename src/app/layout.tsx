@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "../components/site-header";
+import { shareImage } from "../lib/metadata";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 
@@ -13,6 +14,11 @@ export const metadata: Metadata = {
     description: "Publish Markdown as an unlisted page with highlighted code, tables, math, and Mermaid diagrams. No account needed.",
     type: "website",
     siteName: "Nuska",
+    images: [shareImage],
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: [shareImage],
   },
 };
 

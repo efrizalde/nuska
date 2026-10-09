@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import { adminFirestore } from "../firebase/admin";
 import { PasteError } from "./model";
 
-export type LimitAction = "paste:create" | "paste:update" | "paste:delete" | "markdown:preview" | "edit-key:failure";
+export type LimitAction = "paste:create" | "paste:update" | "paste:delete" | "paste:share-image" | "markdown:preview" | "edit-key:failure";
 
 // action -> [max hits, window ms]
 const LIMITS: Record<LimitAction, [number, number]> = {
@@ -11,6 +11,7 @@ const LIMITS: Record<LimitAction, [number, number]> = {
   "paste:update": [60, 60 * 60 * 1000],
   "paste:delete": [30, 60 * 60 * 1000],
   "markdown:preview": [120, 60 * 1000],
+  "paste:share-image": [60, 60 * 1000],
   "edit-key:failure": [20, 15 * 60 * 1000],
 };
 
