@@ -1,8 +1,17 @@
+import type { Metadata } from "next";
 import { PasteEditor } from "../../components/editor/paste-editor";
 import { exampleSource } from "../../lib/markdown/example";
 import { renderMarkdownHtml } from "../../lib/markdown/preview";
 
-export const metadata = { title: "New paste", description: "Write Markdown, check the preview, and publish a link you can share. No account needed. Save your edit key to make changes later." };
+const title = "Markdown editor and preview | Nuska";
+const description = "Write Markdown, preview the formatting, and publish an unlisted link. Includes examples for code, tables, math, and Mermaid diagrams.";
+
+export const metadata: Metadata = {
+  title: { absolute: title },
+  description,
+  alternates: { canonical: "/new" },
+  openGraph: { title, description, url: "/new", siteName: "Nuska", type: "website" },
+};
 
 export default async function NewPaste() {
   const howExampleHtml = await renderMarkdownHtml(exampleSource);

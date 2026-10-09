@@ -4,9 +4,14 @@ import { MarkdownEnhancer } from "../../components/markdown/enhance";
 import { exampleSource } from "../../lib/markdown/example";
 import { renderMarkdownHtml } from "../../lib/markdown/preview";
 
+const title = "About Nuska | Markdown publishing without an account";
+const description = "Learn how Nuska handles unlisted links, edit keys, browser drafts, expiry, and Markdown formatting before you publish.";
+
 export const metadata: Metadata = {
-  title: "About",
-  description: "Publish Markdown without an account. Read about sharing links, saving edit keys, supported formatting, and how Nuska handles your text.",
+  title: { absolute: title },
+  description,
+  alternates: { canonical: "/about" },
+  openGraph: { title, description, url: "/about", siteName: "Nuska", type: "website" },
 };
 
 export default async function About() {

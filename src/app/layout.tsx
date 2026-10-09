@@ -5,12 +5,12 @@ import "katex/dist/katex.min.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.APP_URL || "http://localhost:3000"),
-  title: { default: "Nuska · Anonymous Markdown publishing", template: "%s · Nuska" },
-  description: "Publish Markdown without an account. Share an unlisted link with tables, highlighted code, math, and Mermaid diagrams. Keep an edit key to make changes later.",
+  metadataBase: new URL(new URL(process.env.APP_URL || "http://localhost:3000").origin),
+  title: { default: "Nuska | Publish and share Markdown", template: "%s · Nuska" },
+  description: "Publish Markdown as an unlisted page with highlighted code, tables, math, and Mermaid diagrams. No account needed.",
   openGraph: {
-    title: "Nuska · Anonymous Markdown publishing",
-    description: "Publish Markdown without an account. Share the link and keep your edit key to make changes later.",
+    title: "Nuska | Publish and share Markdown",
+    description: "Publish Markdown as an unlisted page with highlighted code, tables, math, and Mermaid diagrams. No account needed.",
     type: "website",
     siteName: "Nuska",
   },

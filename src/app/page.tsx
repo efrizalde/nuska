@@ -1,6 +1,15 @@
+import type { Metadata } from "next";
 import { PasteEditor } from "../components/editor/paste-editor";
 
-export const metadata = { title: "Anonymous Markdown publishing" };
+const title = "Nuska | Publish and share Markdown";
+const description = "Publish Markdown as an unlisted page with highlighted code, tables, math, and Mermaid diagrams. No account needed.";
+
+export const metadata: Metadata = {
+  title: { absolute: title },
+  description,
+  alternates: { canonical: "/" },
+  openGraph: { title, description, url: "/", siteName: "Nuska", type: "website" },
+};
 
 export default function Home() {
   return (
