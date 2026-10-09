@@ -12,7 +12,7 @@ import sitemap from "../../src/app/sitemap";
 
 vi.mock("server-only", () => ({}));
 vi.mock("../../src/lib/pastes/server", () => ({
-  pasteService: () => ({ get: async () => ({ title: "Example", slug: "example", content: "Test source" }) }),
+  pasteService: () => ({ get: async () => ({ title: "Example", slug: "example", content: "Test source", updatedAt: new Date("2026-10-09T00:00:00Z") }) }),
 }));
 
 afterEach(() => vi.unstubAllEnvs());
@@ -24,6 +24,7 @@ describe("site metadata and paste indexing", () => {
       expect(page.alternates?.canonical).toBe(path);
       expect(page.title).toEqual({ absolute: page.openGraph?.title });
       expect(page.openGraph).toMatchObject({ description: page.description, url: path, siteName: "Nuska", type: "website" });
+      expect(page.openGraph).toHaveProperty("images", [expect.objectContaining({ url: "/opengraph-image", width: 1200, height: 630, type: "image/png" })]);
     }
     expect(new Set([home.description, newPaste.description, about.description]).size).toBe(3);
     expect(site.alternates?.canonical).toBeUndefined();

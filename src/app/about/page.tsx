@@ -3,6 +3,7 @@ import Link from "next/link";
 import { MarkdownEnhancer } from "../../components/markdown/enhance";
 import { exampleSource } from "../../lib/markdown/example";
 import { renderMarkdownHtml } from "../../lib/markdown/preview";
+import { shareImage } from "../../lib/metadata";
 
 const title = "About Nuska | Markdown publishing without an account";
 const description = "Learn how Nuska handles unlisted links, edit keys, browser drafts, expiry, and Markdown formatting before you publish.";
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
   title: { absolute: title },
   description,
   alternates: { canonical: "/about" },
-  openGraph: { title, description, url: "/about", siteName: "Nuska", type: "website" },
+  openGraph: { title, description, url: "/about", siteName: "Nuska", type: "website", images: [shareImage] },
 };
 
 export default async function About() {
