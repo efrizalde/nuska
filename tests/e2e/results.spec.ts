@@ -1,0 +1,119 @@
+import { expect, test } from "@playwright/test";
+import { execFileSync } from "node:child_process";
+
+test("editor status and task checkboxes stay aligned", async ({ page }) => {
+  await page.goto("/new");
+  await expect(page.locator(".workspace-bytes")).toBeVisible();
+  await expect(page.locator(".workspace-state")).toHaveText("New paste");
+  await expect(page.getByText("Loading editor…", { exact: true })).toHaveCount(0);
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const theme of ["Light theme", "Dark theme"]) {
+      await page.getByRole("button", { name: theme, exact: true }).click();
+      const state = await page.locator(".workspace-state").boundingBox();
+      const bytes = await page.locator(".workspace-bytes").boundingBox();
+      expect(Math.abs(state!.y - bytes!.y)).toBeLessThan(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
+  }
+  const source = "- [x] Done\n- [ ] A longer task with 日本語 and emoji 🙂 that wraps onto another line on a small screen.";
+  await page.locator(".cm-content").fill(source);
+  await expect(page.locator(".workspace-bytes")).toHaveText(`${new TextEncoder().encode(source).length} / 524,288 bytes`);
+  await page.getByRole("tab", { name: "Preview", exact: true }).click();
+  const tasks = page.locator(".preview-pane .task-list-item input");
+  await expect(tasks).toHaveCount(2);
+  await expect(tasks.first()).toBeChecked();
+  await expect(tasks.nth(1)).not.toBeChecked();
+  await expect(tasks.first()).toBeDisabled();
+  await expect(tasks.nth(1)).toBeDisabled();
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("published result layout and controls", async ({ page, context, baseURL }) => {
+  const slug = "a-long-published-paste-name-".repeat(3).slice(0, 80).replace(/-$/, "a");
+  const editKey = "demo-only-publish-result-key-for-browser-tests";
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.route("**/api/markdown/preview", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ html: "<p>Preview</p>" }) }));
+  await page.route("**/api/pastes", (route) => route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ slug, url: `${baseURL}/${slug}`, editKey }) }));
+  await page.goto("/new");
+  await page.locator(".cm-content").fill("# Result layout\n\nA test paste.");
+  await page.getByRole("button", { name: "Publish paste", exact: true }).click();
+  const result = page.getByRole("region", { name: "Publishing result" });
+  await expect(result.getByRole("heading", { name: "Your paste is published", exact: true })).toBeVisible();
+  await expect(result.getByRole("heading", { name: "Your paste is published", exact: true })).toBeFocused();
+  await expect(result.locator(".result-fields code")).toHaveText(editKey);
+  await expect(result.getByRole("link", { name: "Open paste", exact: true })).toHaveAttribute("href", `/${slug}`);
+  await expect(result.getByRole("link", { name: "Edit paste", exact: true })).toHaveAttribute("href", `/${slug}/edit`);
+  const remember = result.getByRole("checkbox", { name: /Save the edit key in this browser/ });
+  await expect(remember).not.toBeChecked();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("nuska:pastes") ?? "[]").length)).toBe(0);
+  await result.getByRole("button", { name: "Copy URL", exact: true }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${baseURL}/${slug}`);
+  await result.getByRole("button", { name: "Copy edit key", exact: true }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(editKey);
+  await remember.check();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("nuska:pastes") ?? "[]").length)).toBe(1);
+  await remember.uncheck();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("nuska:pastes") ?? "[]").length)).toBe(0);
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const theme of ["Light theme", "Dark theme"]) {
+      await page.getByRole("button", { name: theme, exact: true }).click();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      expect(await result.locator(".button").evaluateAll((buttons) => buttons.every((button) => {
+        const rect = button.getBoundingClientRect();
+        return rect.height >= 44 && rect.width >= 44;
+      }))).toBe(true);
+    }
+  }
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
+  await result.getByRole("button", { name: "Copy edit key", exact: true }).focus();
+  await page.keyboard.press("Tab");
+  await expect(remember).toBeFocused();
+  await page.evaluate(() => { Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async () => { throw new Error("Clipboard blocked"); } } }); });
+  await result.getByRole("button", { name: "Copy edit key", exact: true }).click();
+  await expect(result.getByRole("status")).toContainText("Couldn't copy it");
+  await result.getByRole("button", { name: "New paste", exact: true }).click();
+  await expect(page.locator(".cm-content")).toHaveText("");
+  await expect(page.getByRole("button", { name: "Publish paste", exact: true })).toBeVisible();
+});
+
+test("deleted result layout and links", async ({ page }) => {
+  // Only the result's presentation is replaced; real deletion is never invoked.
+  await page.goto("/new");
+  const html = execFileSync("bun", ["-e", `
+    import { createElement } from "react";
+    import { renderToStaticMarkup } from "react-dom/server";
+    import { DeletedResult } from "./src/components/editor/paste-results";
+    console.log(renderToStaticMarkup(createElement(DeletedResult, { slug: "a-long-deleted-paste-name-".repeat(3).slice(0, 80) })));
+  `], { encoding: "utf8" });
+  await page.evaluate((result) => {
+    document.querySelector("main")!.innerHTML = `<div class="page-intro"><h1>Edit paste</h1></div>${result}`;
+  }, html);
+  const result = page.getByRole("region", { name: "Deletion result" });
+  await expect(result.getByRole("heading", { name: "Paste deleted", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Edit paste", exact: true })).not.toBeVisible();
+  await expect(result).toContainText("permanently deleted");
+  for (const width of [320, 768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const theme of ["Light theme", "Dark theme"]) {
+      await page.getByRole("button", { name: theme, exact: true }).click();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      expect(await result.locator(".button").evaluateAll((buttons) => buttons.every((button) => {
+        const rect = button.getBoundingClientRect();
+        return rect.height >= 44 && rect.width >= 44;
+      }))).toBe(true);
+    }
+  }
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
+  await result.getByRole("link", { name: "My pastes", exact: true }).click();
+  await expect(page).toHaveURL(/\/mine$/);
+});

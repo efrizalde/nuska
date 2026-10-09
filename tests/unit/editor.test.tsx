@@ -4,6 +4,15 @@ import { describe, expect, it, vi } from "vitest";
 import { PasteEditor } from "../../src/components/editor/paste-editor";
 
 describe("writing workspace", () => {
+  it("shows one loading status without premature draft and byte labels", () => {
+    const html = renderToStaticMarkup(<PasteEditor mode="create" />);
+    const status = html.match(/<div class="workspace-status">([\s\S]*?)<\/div>/)?.[1];
+    expect(html.match(/Loading editor…/g)).toHaveLength(1);
+    expect(status).toContain("Loading editor…");
+    expect(status).not.toContain("New paste");
+    expect(status).toContain('hidden=""');
+    expect(html).toContain('aria-busy="true"');
+  });
   it("uses the same explicit locale for server and browser byte counts", () => {
     const format = vi.spyOn(Number.prototype, "toLocaleString");
     try {
