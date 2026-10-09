@@ -61,6 +61,7 @@ export function PasteEditor(props: Props) {
   const [created, setCreated] = useState<CreateResult | null>(null);
   const [deleted, setDeleted] = useState(false);
   const [draftChoice, setDraftChoice] = useState<Draft | null>(null);
+  const [editorReady, setEditorReady] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
   const turnstileRef = useRef<HTMLDivElement>(null);
   const turnstileSiteKey = props.mode === "create" ? props.turnstileSiteKey : undefined;
@@ -95,6 +96,7 @@ export function PasteEditor(props: Props) {
     });
     viewRef.current = view;
     queueMicrotask(() => {
+      setEditorReady(true);
       if (editSlug) setEditKey(savedEditKey(editSlug) ?? "");
       const draft = loadDraft(draftKey);
       if (draft && editing && props.mode === "edit") {
@@ -307,10 +309,10 @@ export function PasteEditor(props: Props) {
 
         <div id={`${id}-panel-Text`} role="tabpanel" aria-labelledby={`${id}-tab-Text`} hidden={tab !== "Text"} className="text-pane">
           <div className="editor-host" ref={editorRef} />
-          {empty && <div className="editor-placeholder" aria-hidden="true">Write or paste your Markdown here.<span>Need the syntax? Open the How tab.</span></div>}
+          {empty && <div className="editor-placeholder" aria-hidden="true">{editorReady ? <>Write or paste your Markdown here.<span>Need the syntax? Open the How tab.</span></> : "Loading editor…"}</div>}
         </div>
         <div id={`${id}-panel-Preview`} role="tabpanel" aria-labelledby={`${id}-tab-Preview`} hidden={tab !== "Preview"} className="preview-pane" tabIndex={0} aria-busy={previewPending}>
-          <div className="preview-status" role="status">{previewPending ? "Loading preview…" : !empty && !previewError ? "Preview of your paste" : ""}</div>
+          <div className="preview-status" role="status">{previewPending ? "Loading preview…" : ""}</div>
           {empty ? <div className="pane-empty"><h2>Nothing to preview yet</h2><p>Add some text in the Text tab to see how it will look.</p><button type="button" className="button secondary" onClick={() => { setTab("Text"); requestAnimationFrame(() => viewRef.current?.focus()); }}><ActionIcon name="edit" />Start writing</button></div>
             : previewError ? <div className="pane-empty"><h2>Couldn&apos;t load the preview</h2><p role="alert">{previewError}</p>{!overLimit && <button type="button" className="button secondary" onClick={() => { setPreview({ source: "", html: "", error: "" }); setRetry((value) => value + 1); }}><ActionIcon name="retry" />Retry preview</button>}</div>
             : <article className="markdown-body" ref={previewRef} dangerouslySetInnerHTML={{ __html: preview.html }} />}
