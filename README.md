@@ -1,0 +1,111 @@
+<!-- markdownlint-disable MD033 MD041 MD026 -->
+<div align="center">
+
+# nuska.
+
+**Anonymous Markdown publishing.** Write, publish, share the link. No accounts.
+
+[![CI](https://github.com/efrizalde/nuska/actions/workflows/ci.yml/badge.svg)](https://github.com/efrizalde/nuska/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/github/license/efrizalde/nuska)](LICENSE)
+[![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org)
+[![Bun](https://img.shields.io/badge/Bun-1.3-f9f1e1?logo=bun&logoColor=black)](https://bun.sh)
+
+<img src="./.github/readme-images/editor.png" alt="Nuska editor" />
+<img src="./.github/readme-images/example.png" alt="Rendered Markdown example" width="560" />
+
+</div>
+
+Write Markdown, get a public URL and a secret edit key. The link is unlisted, not private: anyone who has it can read the paste. The edit key is a bearer credential that lets you edit or delete it later. No sign up, no tracking, nothing to lose but the key itself.
+
+## Features
+
+<details open>
+<summary><h3>Markdown</h3></summary>
+
+- Full GFM: tables, task lists, strikethrough, autolinks, footnotes
+- Shiki highlighting for 24 languages, with light and dark themes
+- KaTeX math, inline and display
+- Mermaid diagrams: lazy rendered, theme aware, zoom and pan
+- Sanitized output only. No raw HTML, scripts, or embeds
+- HTTPS images with lazy loading and no referrer leakage
+
+</details>
+
+<details open>
+<summary><h3>Publishing</h3></summary>
+
+- No accounts. An edit key is generated per paste, shown once
+- Custom slugs, or a smart slug built from your title
+- Expiry: 1 hour, 1 day, 7 days, 30 days, or never
+- Raw Markdown at `/your-paste/raw`
+- Draft autosave to your browser, restored on reload
+- `/mine` lists pastes you chose to remember in this browser
+
+</details>
+
+<details>
+<summary><h3>Safety</h3></summary>
+
+- Edit keys are hashed server side and never put in URLs
+- Rate limited writes and previews, fail closed in production
+- Optional Cloudflare Turnstile on publish
+- `noindex` on every paste, strict CSP, no third party requests
+
+</details>
+
+## How it works
+
+1. Write in the editor at `/new`. Preview uses the same renderer as published pages.
+2. Publish. You get a URL and a 32 character edit key.
+3. Share the URL. Keep the key somewhere safe; it cannot be recovered.
+4. Edit or delete later at `/your-paste/edit` with the key.
+
+## Local setup
+
+Install Bun 1.3.13, Node.js 24, and Java 21 (the Firebase emulator needs JDK 21+; if `java -version` shows an older JDK, set `JAVA_HOME` to your JDK 21 install and prepend its `bin` to `PATH`).
+
+```bash
+bun install --frozen-lockfile
+bun run check          # lint, typecheck, unit tests
+bun run build
+```
+
+Local `.env` for emulator-backed development:
+
+```env
+FIREBASE_PROJECT_ID=demo-nuska
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080
+APP_URL=http://localhost:3000
+EDIT_KEY_PEPPER=<at least 32 random bytes>
+```
+
+The demo project ID prevents accidental live Firestore access. Start the emulator with `bun run firebase:emulator`, or run `bun run firebase:emulator:exec` to run integration tests against it (`bun run test:integration` when an emulator is already running). E2E: install browsers once with `bunx playwright install chromium`, then `bun run test:e2e` (spins up `bun run dev` itself).
+
+## Deployment (Vercel)
+
+Zero-config Next.js deploy. Import the repo, then set env vars in the Vercel project:
+
+- `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`: service-account JSON from Firebase Console → Project settings → Service accounts. Keep the private key's `\n` escapes.
+- `APP_URL`: canonical HTTPS origin (e.g. `https://yourdomain.vercel.app`).
+- `EDIT_KEY_PEPPER`, `RATE_LIMIT_SECRET`: two independent ≥32-byte random secrets.
+- Optional: `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` (both or neither).
+- Do **not** set `FIRESTORE_EMULATOR_HOST` in production.
+
+Also required once in the Firebase project: **Firestore Database** in Native mode (Console → Build → Firestore Database → Create database). Rate limiting stores fixed-window counters in a `rate_limits` collection; enabling Firestore TTL on a `start` field is optional cleanup, windows self-expire logically.
+
+Production write/preview endpoints fail closed (503) if `RATE_LIMIT_SECRET` or Firebase credentials are missing.
+
+## Docs
+
+- `SPEC.md`: product and engineering requirements: routes, data, rendering, security, UX, operations
+- `ROADMAP.md`: V1 stages with acceptance gates, plus the V1.1/V2 backlog
+- `AGENTS.md`: rules for coding agents working in this repository
+- `.env.example`: every variable, no credentials
+
+## Contributing
+
+Pull requests are welcome. For major changes, open an issue first to discuss what you want to change. Run `bun run check` and `bun run firebase:emulator:exec` before submitting.
+
+## License
+
+[MIT](LICENSE) · © 2026 efri.day

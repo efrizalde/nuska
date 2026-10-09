@@ -1,0 +1,32 @@
+"use client";
+
+import checkIcon from "@iconify-icons/tabler/check";
+import copyIcon from "@iconify-icons/tabler/copy";
+import saveIcon from "@iconify-icons/tabler/device-floppy";
+import viewIcon from "@iconify-icons/tabler/eye";
+import sourceIcon from "@iconify-icons/tabler/file-code";
+import createIcon from "@iconify-icons/tabler/file-plus";
+import loadingIcon from "@iconify-icons/tabler/loader-2";
+import editIcon from "@iconify-icons/tabler/pencil";
+import retryIcon from "@iconify-icons/tabler/refresh";
+import publishIcon from "@iconify-icons/tabler/send";
+import deleteIcon from "@iconify-icons/tabler/trash";
+import { Icon } from "@iconify/react/offline";
+
+const icons = {
+  check: checkIcon,
+  copy: copyIcon,
+  save: saveIcon,
+  view: viewIcon,
+  source: sourceIcon,
+  create: createIcon,
+  loading: loadingIcon,
+  edit: editIcon,
+  retry: retryIcon,
+  publish: publishIcon,
+  delete: deleteIcon,
+};
+
+export function ActionIcon({ name }: { name: keyof typeof icons }) {
+  return <Icon icon={icons[name]} className={`action-icon${name === "loading" ? " is-spinning" : ""}`} width={18} height={18} aria-hidden="true" focusable="false" />;
+}
