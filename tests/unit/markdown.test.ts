@@ -61,6 +61,37 @@ describe("safe Markdown", () => {
     expect(html).toContain("&#x3C;literal>");
   });
 
+  it("preserves table cell line breaks and formatting in published and preview output", async () => {
+    const content = `| Ticket | Details |
+| --- | --- |
+| [WEB] Buyer | **User Story:** Follow my claim.<br><br>**Acceptance Criteria:**<br>1. Match mobile.<br>2. Open after login.<br><br>**Errors:** \`IMEI_INVALID\` |
+| [ADMIN] Policy | First<BR>Second<br/>Third<br />Fourth |`;
+    const html = await renderMarkdownHtml(content);
+    expect(html).toContain("<td><strong>User Story:</strong> Follow my claim.<br><br><strong>Acceptance Criteria:</strong><br>1. Match mobile.<br>2. Open after login.<br><br><strong>Errors:</strong> <code>IMEI_INVALID</code></td>");
+    expect(html).toContain("<td>First<br>Second<br>Third<br>Fourth</td>");
+    const response = await POST(new Request("http://localhost/api/markdown/preview", {
+      method: "POST", body: JSON.stringify({ content }),
+    }));
+    expect(response.status).toBe(200);
+    expect((await response.json()).html).toBe(html);
+  });
+
+  it("only recognizes bare break tags, leaving code literal and other HTML inactive", async () => {
+    const html = await renderMarkdownHtml(`Before<br onclick="alert(1)">after<br style="color:red">end <img src=x onerror=alert(1)> <iframe src="https://example.com"></iframe>
+
+Inline \`<br>\`, escaped \\<br>, and encoded &lt;br&gt;.
+
+\`\`\`text
+<br>
+\`\`\``);
+    expect(html).not.toContain("<br>");
+    expect(html).not.toMatch(/<(?:img|iframe)\b/);
+    expect(html).not.toContain("onclick");
+    expect(html).not.toContain("color:red");
+    expect(html).toContain("<code>&#x3C;br></code>");
+    expect(html).toContain("escaped &#x3C;br>, and encoded &#x3C;br>.");
+  });
+
   it("keeps footnote references and backlinks connected after sanitization", async () => {
     const html = await renderMarkdownHtml("A note[^first]. And again[^first].\n\n[^first]: Footnote **with markup**.");
     const ids = new Set([...html.matchAll(/id="([^"]+)"/g)].map((match) => match[1]));

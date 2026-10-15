@@ -176,7 +176,14 @@ export const markdownProcessor = unified()
   .use(remarkParse)
   .use(remarkMath)
   .use(remarkGfm)
-  .use(remarkRehype, { clobberPrefix: "" })
+  .use(remarkRehype, {
+    clobberPrefix: "",
+    handlers: {
+      html: (_state, node) => /^<br\s*\/?>$/i.test(node.value.trim())
+        ? { type: "element", tagName: "br", properties: {}, children: [] }
+        : undefined,
+    },
+  })
   .use(rehypeSanitize, {
     ...defaultSchema,
     attributes: {
