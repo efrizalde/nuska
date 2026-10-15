@@ -60,7 +60,6 @@ const themes = { light: "github-light-high-contrast", dark: "github-dark-high-co
 let highlighter: ReturnType<typeof createHighlighter> | undefined;
 
 const MERMAID_MAX_BYTES = 50 * 1024;
-const utf8 = new TextEncoder();
 
 function codeText(code: Element): string {
   return code.children.filter((child): child is ElementContent & { type: "text"; value: string } => child.type === "text").map((child) => child.value).join("");
@@ -78,12 +77,18 @@ function luminance(color: string): number {
 }
 
 const codeSurfaces = { light: luminance("#edf3f0"), dark: luminance("#111c1a") };
+const tokenColorCache = new Map<string, string>();
 function tokenColor(color: string | undefined, theme: "light" | "dark"): string {
   const fallback = theme === "light" ? "#1e3630" : "#e6f1eb";
   if (!color || !/^#[\da-fA-F]{6}$/.test(color)) return fallback;
+  const key = `${theme}:${color.toLowerCase()}`;
+  const cached = tokenColorCache.get(key);
+  if (cached) return cached;
   const foreground = luminance(color);
   const background = codeSurfaces[theme];
-  return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05) >= 4.5 ? color : fallback;
+  const resolved = (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05) >= 4.5 ? color : fallback;
+  tokenColorCache.set(key, resolved);
+  return resolved;
 }
 
 function prepareMermaid() {
@@ -94,7 +99,7 @@ function prepareMermaid() {
       const code = pre.children.find((child): child is Element => child.type === "element" && child.tagName === "code");
       if (!code || codeLanguage(code) !== "mermaid") return;
       const source = codeText(code);
-      const bytes = utf8.encode(source).length;
+      const bytes = Buffer.byteLength(source, "utf8");
       if (bytes > MERMAID_MAX_BYTES) {
         pre.properties.dataMermaidSkip = `This diagram is too large to render: ${bytes} bytes of source, with a limit of ${MERMAID_MAX_BYTES} bytes (50 KiB). You can still read and copy the source below.`;
         return;
@@ -118,10 +123,13 @@ function highlightCode() {
     });
     if (!blocks.length) return;
     try {
-      highlighter ??= createHighlighter({ themes: Object.values(themes), langs: [...languages] });
+      highlighter ??= createHighlighter({ themes: Object.values(themes), langs: [] });
       const instance = await highlighter;
+      const loaded = new Set<string>(instance.getLoadedLanguages());
+      const missing = [...new Set(blocks.map((block) => block.language))].filter((lang) => !loaded.has(lang));
+      if (missing.length) await instance.loadLanguage(...(missing as (typeof languages)[number][]));
       for (const block of blocks) {
-        const lines = instance.codeToTokensWithThemes(block.source, { lang: block.language as (typeof languages)[number], themes, tokenizeMaxLineLength: 1000, tokenizeTimeLimit: 100 });
+        const lines = instance.codeToTokensWithThemes(block.source, { lang: block.language as (typeof languages)[number], themes, tokenizeMaxLineLength: 1000, tokenizeTimeLimit: 0 });
         const children: ElementContent[] = [];
         for (const [index, line] of lines.entries()) {
           if (index) children.push({ type: "text", value: "\n" });

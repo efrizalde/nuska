@@ -23,7 +23,7 @@ export function validateSlug(value: string): string {
 }
 
 function checkBytes(content: string | undefined): void {
-  if (content !== undefined && new TextEncoder().encode(content).length > 512 * 1024) throw new PasteError("too_large", "content");
+  if (content !== undefined && Buffer.byteLength(content, "utf8") > 512 * 1024) throw new PasteError("too_large", "content");
 }
 
 export function validateCreate(value: unknown) {

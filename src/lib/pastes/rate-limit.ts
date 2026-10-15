@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac } from "node:crypto";
+import { Timestamp } from "firebase-admin/firestore";
 import { adminFirestore } from "../firebase/admin";
 import { PasteError } from "./model";
 
@@ -20,7 +21,7 @@ export interface RateLimiter {
   blocked(action: LimitAction, key: string): Promise<boolean>;
 }
 
-function clientIp(request: Request): string {
+export function clientIp(request: Request): string {
   return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown";
 }
 
@@ -76,7 +77,7 @@ class FirestoreLimiter implements RateLimiter {
       const now = Date.now();
       const data = snap.data();
       if (!data || windowed(data.start, windowMs, now)) {
-        tx.set(ref, { start: now, count: 1 });
+        tx.set(ref, { start: now, count: 1, expiresAt: Timestamp.fromMillis(now + windowMs) });
         return;
       }
       if (data.count >= max) throw new PasteError("rate_limited");

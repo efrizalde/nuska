@@ -29,6 +29,22 @@ test("editor status and task checkboxes stay aligned", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 900 });
   await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
+
+  let releasePreview!: () => void;
+  await page.route("**/api/markdown/preview", async (route) => {
+    await new Promise<void>((resolve) => { releasePreview = resolve; });
+    await route.continue();
+  });
+  await page.getByRole("tab", { name: "Text", exact: true }).click();
+  await page.locator(".cm-content").fill("# Updated heading");
+  await page.getByRole("tab", { name: "Preview", exact: true }).click();
+  await expect(page.locator(".preview-status")).toHaveText("Updating preview…");
+  await expect(page.locator(".preview-pane .markdown-body")).toHaveAttribute("data-updating", "true");
+  releasePreview();
+  await expect(page.locator(".preview-status")).toHaveText("");
+  await expect(page.locator(".preview-pane .markdown-body h1")).toHaveText("Updated heading");
+  await expect(page.locator(".preview-pane .markdown-body")).not.toHaveAttribute("data-updating");
 });
 
 test("published result layout and controls", async ({ page, context, baseURL }) => {

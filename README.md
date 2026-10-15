@@ -56,7 +56,7 @@ Write Markdown, get a public URL and a secret edit key. The link is unlisted, no
 ## How it works
 
 1. Write in the editor at `/new`. Preview uses the same renderer as published pages.
-2. Publish. You get a URL and a 32 character edit key.
+2. Publish. You get a URL and a 43 character edit key.
 3. Share the URL. Keep the key somewhere safe; it cannot be recovered.
 4. Edit or delete later at `/your-paste/edit` with the key.
 
@@ -91,7 +91,7 @@ Zero-config Next.js deploy. Import the repo, then set env vars in the Vercel pro
 - Optional: `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` (both or neither).
 - Do **not** set `FIRESTORE_EMULATOR_HOST` in production.
 
-Also required once in the Firebase project: **Firestore Database** in Native mode (Console → Build → Firestore Database → Create database). Rate limiting stores fixed-window counters in a `rate_limits` collection; enabling Firestore TTL on a `start` field is optional cleanup, windows self-expire logically.
+Also required once in the Firebase project: **Firestore Database** in Native mode (Console → Build → Firestore Database → Create database). Rate limiting stores fixed-window counters in a `rate_limits` collection; enabling Firestore TTL on the `expiresAt` field is optional cleanup, windows self-expire logically.
 
 Production write/preview endpoints fail closed (503) if `RATE_LIMIT_SECRET` or Firebase credentials are missing.
 

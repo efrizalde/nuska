@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { PasteEditor } from "../components/editor/paste-editor";
+import { exampleSource } from "../lib/markdown/example";
+import { renderMarkdownHtml } from "../lib/markdown/preview";
 import { shareImage } from "../lib/metadata";
 
 const title = "Nuska | Publish and share Markdown";
@@ -12,10 +14,11 @@ export const metadata: Metadata = {
   openGraph: { title, description, url: "/", siteName: "Nuska", type: "website", images: [shareImage] },
 };
 
-export default function Home() {
+export default async function Home() {
+  const howExampleHtml = await renderMarkdownHtml(exampleSource);
   return (
     <main className="app-shell create-shell" aria-label="Create a paste">
-      <PasteEditor mode="create" turnstileSiteKey={process.env.TURNSTILE_SITE_KEY || undefined} />
+      <PasteEditor mode="create" turnstileSiteKey={process.env.TURNSTILE_SITE_KEY || undefined} howExampleHtml={howExampleHtml} />
     </main>
   );
 }

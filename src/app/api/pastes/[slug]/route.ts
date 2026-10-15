@@ -21,10 +21,10 @@ function authorize(request: Request, pepper: string): (record: PasteRecord) => v
   };
 }
 
-export async function GET(_request: Request, { params }: Context): Promise<Response> {
+export async function GET(request: Request, { params }: Context): Promise<Response> {
   try {
     const paste = await pasteService().get((await params).slug);
-    return Response.json(paste, { headers: noStore });
+    return Response.json(request.headers.get("X-Paste-Meta") === "1" ? { ...paste, content: undefined } : paste, { headers: noStore });
   } catch (error) {
     return errorResponse(error);
   }

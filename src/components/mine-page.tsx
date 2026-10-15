@@ -18,22 +18,19 @@ export function MinePage() {
     let cancelled = false;
     (async () => {
       const saved = listSaved();
-      const resolved: Row[] = [];
-      for (const item of saved) {
+      const resolved = await Promise.all(saved.map(async (item): Promise<Row> => {
         try {
-          const response = await fetch(`/api/pastes/${item.slug}`);
-          if (cancelled) return;
+          const response = await fetch(`/api/pastes/${item.slug}`, { headers: { "X-Paste-Meta": "1" } });
           if (response.status === 404 || response.status === 410) {
-            resolved.push({ ...item, state: response.status === 410 ? "expired" : "unavailable" });
-            continue;
+            return { ...item, state: response.status === 410 ? "expired" : "unavailable" };
           }
           if (!response.ok) throw new Error();
           const body = await response.json();
-          resolved.push({ ...item, title: typeof body.title === "string" ? body.title : null, state: "ready" });
+          return { ...item, title: typeof body.title === "string" ? body.title : null, state: "ready" };
         } catch {
-          if (!cancelled) resolved.push({ ...item, state: "error" });
+          return { ...item, state: "error" };
         }
-      }
+      }));
       if (!cancelled) setRows(resolved);
     })();
     return () => { cancelled = true; };
