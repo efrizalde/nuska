@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
 
 test("Mermaid fullscreen dialog supports preview, keyboard, and mobile themes", async ({ page, context }) => {
   const errors: string[] = [];
@@ -47,6 +48,11 @@ test("Mermaid fullscreen dialog supports preview, keyboard, and mobile themes", 
       await expect(diagram.locator(":scope > svg")).toHaveAttribute("style", /scale\(/);
       await diagram.dblclick();
       await expect(diagram.locator(":scope > svg")).not.toHaveAttribute("style", /scale\(/);
+      await diagram.focus();
+      await diagram.press("+");
+      await expect(svg).toHaveAttribute("style", /scale\(1\.2\)/);
+      await diagram.press("0");
+      await expect(svg).not.toHaveAttribute("style", /scale\(/);
       expect(await dialog.evaluate((element) => {
         const rect = element.getBoundingClientRect();
         return rect.x === 0 && rect.y === 0 && rect.width === innerWidth && rect.height === innerHeight && element.scrollWidth <= innerWidth;
@@ -64,6 +70,35 @@ test("Mermaid fullscreen dialog supports preview, keyboard, and mobile themes", 
   await page.goto("/about");
   await expect(page.locator(".diagram-fullscreen")).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test("Pele renders use cases safely and themes without replacing SVG", async ({ page }) => {
+  await page.goto("/new");
+  const usecase = readFileSync("tests/fixtures/usecase.mmd", "utf8");
+  const hostile = 'flowchart LR\n A["<img src=x onerror=alert(1)>"] --> B[Safe]\n click B "javascript:alert(1)"';
+  await page.locator(".cm-content").fill(`\`\`\`mermaid\n${usecase}\n\`\`\`\n\n\`\`\`mermaid\n${hostile}\n\`\`\`\n\n\`\`\`mermaid\ninvalid diagram\n\`\`\``);
+  await page.getByRole("tab", { name: "Preview", exact: true }).click();
+  const diagram = page.locator(".mermaid-diagram").first();
+  await expect(diagram).toHaveAttribute("data-state", "rendered", { timeout: 30000 });
+  await expect(diagram).toContainText("TOCO Electronic & Gadget Protection");
+  const svg = await diagram.locator(":scope > svg").elementHandle();
+  for (const theme of ["Light theme", "Dark theme"]) {
+    await page.getByRole("button", { name: theme, exact: true }).click();
+    expect(await svg!.evaluate((element) => element.isConnected)).toBe(true);
+    await page.getByRole("button", { name: "View diagram fullscreen" }).first().click();
+    await expect(page.getByRole("dialog")).toContainText("TOCO Electronic & Gadget Protection");
+    await page.keyboard.press("Escape");
+  }
+  const untrusted = page.locator(".mermaid-diagram").nth(1);
+  await untrusted.scrollIntoViewIfNeeded();
+  await expect(untrusted).toHaveAttribute("data-state", "rendered");
+  await expect(untrusted.locator("script, foreignObject, image, a, [onerror], [onclick]")).toHaveCount(0);
+  const invalid = page.locator(".mermaid-diagram").nth(2);
+  await invalid.scrollIntoViewIfNeeded();
+  await expect(invalid).toHaveAttribute("data-state", "error");
+  await expect(invalid).toContainText("Couldn't draw this diagram");
+  await invalid.getByRole("button", { name: "Retry diagram" }).click();
+  await expect(invalid).toHaveAttribute("data-state", "error");
 });
 
 // Small user journey: create a paste from the editor, view it, fetch raw, then delete it.

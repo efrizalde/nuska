@@ -416,7 +416,7 @@ select.field option { background: var(--paper); color: var(--ink); }
 .markdown-body .image-unavailable { display: block; margin-block: 1.5rem; padding: 1rem 1.25rem; border: 1px dashed var(--control); border-radius: .5rem; color: var(--muted); background: var(--soft); font-size: .875rem; line-height: 1.6; }
 .markdown-body .katex { font-size: 1.1em; }
 .markdown-body .katex-display { max-width: 100%; overflow-x: auto; overflow-y: hidden; padding: .75rem .25rem; margin-block: 1.5rem; }
-.markdown-body .mermaid-diagram { overflow-x: auto; padding: 1.5rem; color: var(--code-ink); font-size: .875rem; line-height: 1.6; scrollbar-width: none; user-select: none; }
+.markdown-body .mermaid-diagram { --pele-bg: var(--code-bg); --pele-fg: var(--ink); --pele-muted: var(--muted); --pele-line: var(--muted); --pele-surface: var(--soft); --pele-surface-alt: var(--paper); --pele-border: var(--control); --pele-accent: var(--accent); --pele-font: "Segoe UI", sans-serif; overflow-x: auto; padding: 1.5rem; color: var(--code-ink); font-size: .875rem; line-height: 1.6; scrollbar-width: none; user-select: none; }
 .markdown-body .mermaid-diagram::-webkit-scrollbar { display: none; }
 .markdown-body .mermaid-diagram:focus-visible { outline-offset: -2px; }
 .markdown-body .mermaid-diagram[data-state="pending"] { display: grid; place-items: center; min-block-size: 10rem; color: var(--muted); text-align: center; }

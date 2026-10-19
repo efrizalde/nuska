@@ -25,7 +25,7 @@ Write Markdown, get a public URL and a secret edit key. The link is unlisted, no
 - Full GFM: tables, task lists, strikethrough, autolinks, footnotes
 - Shiki highlighting for 24 languages, with light and dark themes
 - KaTeX math, inline and display
-- Mermaid diagrams: lazy rendered, theme aware, zoom and pan
+- Mermaid syntax rendered with Pele: viewport-lazy loading, CSS-variable themes, fullscreen, drag to pan, Ctrl/Cmd+wheel to zoom, and keyboard `+`, `-`, `0`, and arrow controls. Diagram links and images are disabled; SVG output is sanitized with DOMPurify. Each diagram is limited to 50 KiB UTF-8 source, 500 edges, and 4,000,000 SVG characters.
 - Sanitized output only. No raw HTML, scripts, or embeds
 - HTTPS images with lazy loading and no referrer leakage
 

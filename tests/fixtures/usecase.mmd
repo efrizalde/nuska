@@ -1,0 +1,41 @@
+usecase-beta
+    direction LR
+    actor BUYER("Buyer")
+    actor SELLER("Seller")
+    actor TMI("TMI")
+    actor SUPPORT("Ops / CS")
+    actor FINANCE("Finance")
+    actor PRODUCT("Product / Legal")
+
+    systemBoundary PROTECTION["TOCO Electronic & Gadget Protection"]
+        SELECT("Choose EW / ADLD and ADLD term")
+        IDENTITY("Provide or correct activation IMEI / warranty card")
+        POLICY("View unit policy, benefits and processing status")
+        CLAIM("Submit claim and follow-up evidence")
+        DECIDE("Assess claim and communicate decision")
+        HELP("Resolve registration, identity and claim exceptions")
+        CANCEL("Request cancellation / refund review - rules pending")
+        PAYOUT("Verify payout readiness")
+        RECORD("Record or correct transfer if cash is agreed")
+        RECON("Reconcile premiums, refunds and payout records")
+        TERMS("Approve categories, terms and disclosures")
+    end
+
+    BUYER --> SELECT
+    BUYER --> IDENTITY
+    BUYER --> POLICY
+    BUYER --> CLAIM
+    BUYER --> CANCEL
+    SELLER --> IDENTITY
+    SELLER --> POLICY
+    TMI --> DECIDE
+    TMI --> HELP
+    TMI --> CANCEL
+    TMI --> TERMS
+    SUPPORT --> CLAIM
+    SUPPORT --> HELP
+    SUPPORT --> CANCEL
+    SUPPORT --> PAYOUT
+    FINANCE --> RECORD
+    FINANCE --> RECON
+    PRODUCT --> TERMS

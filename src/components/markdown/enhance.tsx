@@ -109,24 +109,9 @@ export function enhanceMarkdown(root: HTMLElement): () => void {
       target.textContent = "This diagram loads when you scroll to it.";
       source.before(target);
       inserted.push(target);
-      return [{ source, target, text: pre.querySelector("code")?.textContent ?? "", near: false, renderedTheme: -1, queued: false, failed: false, resetZoom: undefined as (() => void) | undefined }];
+      return [{ source, target, text: pre.querySelector("code")?.textContent ?? "", near: false, rendered: false, queued: false, failed: false, resetZoom: undefined as (() => void) | undefined }];
     });
     type Target = (typeof targets)[number];
-    const readTheme = () => {
-      const style = getComputedStyle(root);
-      const color = (name: string) => style.getPropertyValue(name).trim();
-      return {
-        primaryColor: color("--soft"), primaryTextColor: color("--ink"), primaryBorderColor: color("--control"),
-        secondaryColor: color("--paper"), tertiaryColor: color("--soft"),
-        lineColor: color("--muted"), textColor: color("--ink"), nodeTextColor: color("--ink"), titleColor: color("--ink"),
-        background: color("--code-bg"), edgeLabelBackground: color("--code-bg"),
-        mainBkg: color("--soft"), secondBkg: color("--paper"), nodeBkg: color("--soft"), nodeBorder: color("--control"), clusterBkg: color("--soft"),
-        attributeBackgroundColorOdd: color("--paper"), attributeBackgroundColorEven: color("--soft"), rowOdd: color("--paper"), rowEven: color("--soft"),
-      };
-    };
-    let palette = readTheme();
-    let themeKey = JSON.stringify(palette);
-    let generation = 0;
     let refreshViewport = (): void => {};
     const isNearViewport = (entry: Target) => {
       const bounds = entry.target.getBoundingClientRect();
@@ -151,7 +136,7 @@ export function enhanceMarkdown(root: HTMLElement): () => void {
       button.append(icon, document.createTextNode("Retry diagram"));
       button.addEventListener("click", () => {
         entry.failed = false;
-        entry.renderedTheme = -1;
+        entry.rendered = false;
         entry.near = true;
         entry.target.focus({ preventScroll: true });
         schedule(entry);
@@ -159,13 +144,12 @@ export function enhanceMarkdown(root: HTMLElement): () => void {
       entry.target.append(button);
     };
     const schedule = (entry: Target): void => {
-      if (cancelled || !entry.near || entry.failed || entry.queued || entry.renderedTheme === generation) return;
-      const current = generation;
+      if (cancelled || !entry.near || entry.failed || entry.queued || entry.rendered) return;
       entry.queued = true;
       diagramQueue = diagramQueue.then(async () => {
         let phase: "load" | "render" = "load";
         try {
-          if (cancelled || !entry.near || current !== generation || !entry.target.isConnected) return;
+          if (cancelled || !entry.near || !entry.target.isConnected) return;
           if (!isNearViewport(entry)) { entry.near = false; return; }
           if (utf8.encode(entry.text).length > MERMAID_MAX_BYTES) {
             showError(entry, "This diagram is over 50 KiB, so it won't render. You can still read and copy the source below.", false);
@@ -177,27 +161,25 @@ export function enhanceMarkdown(root: HTMLElement): () => void {
             entry.target.setAttribute("role", "status");
             entry.target.textContent = "Rendering diagram…";
           }
-          const [{ default: mermaid }, { default: purify }] = await Promise.all([import("mermaid"), import("dompurify")]);
-          if (cancelled || !entry.near || current !== generation || !entry.target.isConnected) return;
+          const [{ renderAsync }, { default: purify }] = await Promise.all([import("pele/lazy"), import("dompurify")]);
+          if (cancelled || !entry.near || !entry.target.isConnected) return;
           if (!isNearViewport(entry)) { entry.near = false; return; }
           phase = "render";
-          mermaid.initialize({
-            startOnLoad: false, securityLevel: "strict", htmlLabels: false, suppressErrorRendering: true,
-            maxTextSize: MERMAID_MAX_BYTES, logLevel: 5,
-            secure: ["secure", "securityLevel", "startOnLoad", "maxTextSize", "maxEdges", "suppressErrorRendering", "htmlLabels", "dompurifyConfig", "theme", "themeVariables", "themeCSS", "fontFamily", "logLevel"],
-            theme: "base", fontFamily: "Segoe UI, sans-serif", themeVariables: palette,
+          const { svg } = await renderAsync(entry.text, {
+            idPrefix: `nuska-mermaid-${diagramId++}`, fontFamily: "Segoe UI, sans-serif",
+            limit: MERMAID_MAX_BYTES, outputLimit: 4_000_000, maxEdges: 500,
+            links: false, images: false,
           });
-          const { svg } = await mermaid.render(`nuska-mermaid-${diagramId++}`, entry.text);
-          if (cancelled || current !== generation || !entry.target.isConnected) return;
+          if (cancelled || !entry.target.isConnected) return;
           const clean = purify.sanitize(svg, { USE_PROFILES: { svg: true, svgFilters: true } });
           entry.target.innerHTML = clean;
           if (!entry.target.querySelector(":scope > svg")) throw new Error("Invalid diagram output");
           entry.resetZoom?.();
           entry.target.dataset.state = "rendered";
           entry.target.setAttribute("role", "img");
-          entry.renderedTheme = current;
+          entry.rendered = true;
         } catch {
-          if (!cancelled && current === generation && entry.target.isConnected) showError(entry, phase === "load"
+          if (!cancelled && entry.target.isConnected) showError(entry, phase === "load"
             ? "Couldn't load the diagram tool. Check your connection and retry, or read the source below."
             : "Couldn't draw this diagram. Check the source for errors, or retry.");
         } finally {
@@ -210,7 +192,6 @@ export function enhanceMarkdown(root: HTMLElement): () => void {
             if (!rendered) entry.target.textContent = "This diagram loads when you scroll to it.";
           }
           if (!cancelled) refreshViewport();
-          if (!cancelled && entry.near && !entry.failed && entry.renderedTheme !== generation && current !== generation) schedule(entry);
         }
       });
     };
@@ -273,6 +254,21 @@ export function enhanceMarkdown(root: HTMLElement): () => void {
         apply();
       }, { passive: false });
       entry.target.addEventListener("dblclick", () => entry.resetZoom?.());
+      entry.target.addEventListener("keydown", (event) => {
+        if (event.target !== entry.target || !svg()) return;
+        switch (event.key) {
+          case "+": case "=": scale = Math.min(8, scale * 1.2); break;
+          case "-": scale = Math.max(0.2, scale / 1.2); break;
+          case "0": entry.resetZoom?.(); break;
+          case "ArrowLeft": x -= 40; break;
+          case "ArrowRight": x += 40; break;
+          case "ArrowUp": y -= 40; break;
+          case "ArrowDown": y += 40; break;
+          default: return;
+        }
+        event.preventDefault();
+        apply();
+      });
       let drag: { x: number; y: number } | null = null;
       entry.target.addEventListener("pointerdown", (event) => {
         if (event.button !== 0 || !svg()) return;
@@ -349,20 +345,6 @@ export function enhanceMarkdown(root: HTMLElement): () => void {
         dialog?.remove();
       });
     });
-    const onTheme = () => {
-      const next = readTheme();
-      const key = JSON.stringify(next);
-      if (key === themeKey) return;
-      palette = next;
-      themeKey = key;
-      generation += 1;
-      targets.forEach(schedule);
-    };
-    const observer = new MutationObserver(onTheme);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    media.addEventListener("change", onTheme);
-    dispose.push(() => { observer.disconnect(); media.removeEventListener("change", onTheme); });
   }
 
   return () => {
