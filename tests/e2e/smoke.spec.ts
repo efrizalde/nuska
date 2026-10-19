@@ -1,5 +1,61 @@
 import { expect, test } from "@playwright/test";
 
+test("Mermaid fullscreen dialog supports preview, keyboard, and mobile themes", async ({ page, context }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/new");
+  const source = "flowchart LR\n  A[Write] --> B[Preview] --> C[Publish]";
+  await page.locator(".cm-content").fill(`\`\`\`mermaid\n${source}\n\`\`\``);
+  await page.getByRole("tab", { name: "Preview", exact: true }).click();
+  const expand = page.getByRole("button", { name: "View diagram fullscreen", exact: true });
+  const dialog = page.getByRole("dialog", { name: "Fullscreen Mermaid diagram" });
+  await expect(page.locator('.mermaid-diagram[data-state="rendered"]')).toBeVisible({ timeout: 30000 });
+  await expect(page.locator(".diagram-actions > .code-copy")).toHaveCount(2);
+  await page.getByRole("button", { name: "Copy mermaid code", exact: true }).click();
+  expect((await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n")).toBe(`${source}\n`);
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const theme of ["Light theme", "Dark theme"]) {
+      await page.getByRole("button", { name: theme, exact: true }).click();
+      await expand.focus();
+      await expand.press("Enter");
+      await expect(dialog).toBeVisible();
+      await expect(dialog.locator('.mermaid-diagram[data-state="rendered"] > svg')).toBeVisible();
+      const close = dialog.getByRole("button", { name: "Close fullscreen diagram" });
+      await expect(close).toBeFocused();
+      await close.press("Tab");
+      await expect(dialog.locator(".mermaid-diagram")).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(close).toBeFocused();
+      const diagram = dialog.locator(".mermaid-diagram");
+      const bounds = await diagram.boundingBox();
+      await page.mouse.move(bounds!.x + bounds!.width / 2, bounds!.y + bounds!.height / 2);
+      await page.keyboard.down("Control");
+      await page.mouse.wheel(0, -200);
+      await page.keyboard.up("Control");
+      await expect(diagram.locator(":scope > svg")).toHaveAttribute("style", /scale\(/);
+      await diagram.dblclick();
+      await expect(diagram.locator(":scope > svg")).not.toHaveAttribute("style", /scale\(/);
+      expect(await dialog.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        return rect.x === 0 && rect.y === 0 && rect.width === innerWidth && rect.height === innerHeight && element.scrollWidth <= innerWidth;
+      })).toBe(true);
+      await page.keyboard.press("Escape");
+      await expect(dialog).not.toBeVisible();
+      await expect(expand).toBeFocused();
+      await expect(page.locator('.diagram-frame > .mermaid-diagram')).toBeVisible();
+    }
+  }
+  await expand.click();
+  await dialog.getByRole("button", { name: "Close fullscreen diagram" }).click();
+  await expect(expand).toBeFocused();
+  await expand.click();
+  await page.goto("/about");
+  await expect(page.locator(".diagram-fullscreen")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 // Small user journey: create a paste from the editor, view it, fetch raw, then delete it.
 // Requires the app running with a writable backend (Firestore emulator or real project).
 test("create, view, and raw-serve a paste", async ({ page, request, baseURL }) => {

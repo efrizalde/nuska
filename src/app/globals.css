@@ -425,6 +425,13 @@ select.field option { background: var(--paper); color: var(--ink); }
 .markdown-body .mermaid-diagram[data-state="rendered"] svg { cursor: grab; }
 .markdown-body .mermaid-diagram.is-panning, .markdown-body .mermaid-diagram.is-panning svg { cursor: grabbing; }
 .markdown-body .mermaid-diagram .diagram-message { margin: 0 0 1rem; }
+.diagram-actions { display: flex; align-items: center; }
+html:has(.diagram-fullscreen[open]) { overflow: hidden; }
+.diagram-fullscreen { inset: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--code-bg); color: var(--ink); }
+.diagram-fullscreen[open] { display: flex; flex-direction: column; }
+.markdown-body.diagram-fullscreen .code-header { flex-shrink: 0; border-radius: 0; }
+.markdown-body.diagram-fullscreen .mermaid-diagram { flex: 1; min-height: 0; overflow: auto; }
+.markdown-body.diagram-fullscreen .mermaid-diagram > svg { display: block; width: 100%; max-width: none !important; min-height: 100%; object-fit: contain; }
 .markdown-body .diagram-notice { margin: 0; padding: 1rem 1.25rem; color: var(--warning); background: var(--soft); font-size: .875rem; line-height: 1.6; }
 .markdown-body .diagram-source { border-top: 1px solid var(--line); }
 .markdown-body .diagram-source summary { min-height: 44px; padding: .75rem 1.25rem; font-size: .75rem; color: var(--muted); }

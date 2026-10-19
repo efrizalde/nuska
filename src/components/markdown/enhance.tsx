@@ -3,7 +3,9 @@
 import alertIcon from "@iconify-icons/tabler/alert-circle";
 import checkIcon from "@iconify-icons/tabler/check";
 import copyIcon from "@iconify-icons/tabler/copy";
+import maximizeIcon from "@iconify-icons/tabler/maximize";
 import retryIcon from "@iconify-icons/tabler/refresh";
+import closeIcon from "@iconify-icons/tabler/x";
 import { useEffect } from "react";
 
 const utf8 = new TextEncoder();
@@ -292,6 +294,60 @@ export function enhanceMarkdown(root: HTMLElement): () => void {
     targets.forEach((entry) => {
       entry.target.addEventListener("focus", () => { entry.near = true; schedule(entry); });
       enableZoom(entry);
+      const header = entry.source.closest(".code-frame")?.querySelector(".code-header");
+      const copy = header?.querySelector(".code-copy");
+      if (!header || !copy) return;
+      const actions = document.createElement("span");
+      actions.className = "diagram-actions";
+      const expand = document.createElement("button");
+      expand.type = "button";
+      expand.className = "code-copy";
+      expand.setAttribute("aria-label", "View diagram fullscreen");
+      expand.setAttribute("aria-haspopup", "dialog");
+      expand.title = "View diagram fullscreen";
+      expand.append(iconSvg(maximizeIcon));
+      header.insertBefore(actions, copy);
+      actions.append(expand, copy);
+      inserted.push(actions);
+      let dialog: HTMLDialogElement | undefined;
+      expand.addEventListener("click", () => {
+        if (!dialog) {
+          dialog = document.createElement("dialog");
+          dialog.className = "markdown-body diagram-fullscreen";
+          dialog.setAttribute("aria-label", "Fullscreen Mermaid diagram");
+          const bar = document.createElement("div");
+          bar.className = "code-header";
+          const title = document.createElement("span");
+          title.className = "code-language";
+          title.textContent = "Mermaid diagram";
+          const close = document.createElement("button");
+          close.type = "button";
+          close.className = "code-copy";
+          close.setAttribute("aria-label", "Close fullscreen diagram");
+          close.title = "Close fullscreen diagram";
+          close.autofocus = true;
+          close.append(iconSvg(closeIcon));
+          close.addEventListener("click", () => dialog?.close());
+          bar.append(title, close);
+          dialog.append(bar);
+          dialog.addEventListener("close", () => {
+            if (cancelled) return;
+            entry.source.before(entry.target);
+            entry.resetZoom?.();
+            expand.focus({ preventScroll: true });
+          });
+          document.body.append(dialog);
+        }
+        dialog.append(entry.target);
+        entry.resetZoom?.();
+        dialog.showModal();
+        entry.near = true;
+        schedule(entry);
+      });
+      dispose.push(() => {
+        if (dialog?.open) dialog.close();
+        dialog?.remove();
+      });
     });
     const onTheme = () => {
       const next = readTheme();
