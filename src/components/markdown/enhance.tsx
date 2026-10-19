@@ -256,7 +256,7 @@ export function enhanceMarkdown(root: HTMLElement): () => void {
         const el = svg();
         if (!el) return;
         el.style.transformOrigin = "0 0";
-        el.style.transform = scale === 1 ? "" : `translate(${x}px, ${y}px) scale(${scale})`;
+        el.style.transform = scale === 1 && x === 0 && y === 0 ? "" : `translate(${x}px, ${y}px) scale(${scale})`;
       };
       entry.resetZoom = () => { x = 0; y = 0; scale = 1; apply(); };
       entry.target.addEventListener("wheel", (event) => {

@@ -30,6 +30,16 @@ test("Mermaid fullscreen dialog supports preview, keyboard, and mobile themes", 
       await expect(close).toBeFocused();
       const diagram = dialog.locator(".mermaid-diagram");
       const bounds = await diagram.boundingBox();
+      const svg = diagram.locator(":scope > svg");
+      const beforeDrag = await svg.boundingBox();
+      await page.mouse.move(bounds!.x + bounds!.width / 2, bounds!.y + bounds!.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(bounds!.x + bounds!.width / 2 + 40, bounds!.y + bounds!.height / 2 + 30, { steps: 5 });
+      await page.mouse.up();
+      const afterDrag = await svg.boundingBox();
+      expect(afterDrag!.x - beforeDrag!.x).toBeCloseTo(40, 0);
+      expect(afterDrag!.y - beforeDrag!.y).toBeCloseTo(30, 0);
+      await diagram.dblclick();
       await page.mouse.move(bounds!.x + bounds!.width / 2, bounds!.y + bounds!.height / 2);
       await page.keyboard.down("Control");
       await page.mouse.wheel(0, -200);
