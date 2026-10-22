@@ -2,6 +2,7 @@
 
 :root {
   color-scheme: light;
+  scrollbar-gutter: stable;
   scrollbar-width: thin;
   scrollbar-color: var(--control) transparent;
   --page: #e4efec;
@@ -89,11 +90,10 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 ::selection { background: var(--selection); }
 
 .site-header, .app-shell, .site-footer { width: min(100% - 2rem, 62rem); margin-inline: auto; }
-.site-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; padding-block: 1.25rem; }
+.site-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; padding-block: .875rem; }
 .wordmark { display: inline-flex; align-items: center; min-height: 44px; font: 600 2rem Georgia, serif; letter-spacing: -.08em; text-decoration: none; }
 .wordmark span { color: var(--accent); }
 .create-shell { --create-editor-height: clamp(16rem, calc(100dvh - 34rem), 44rem); }
-body:has(.create-shell) .site-header { padding-block: .875rem; }
 .create-shell .editor-host .cm-editor { min-height: 16rem; }
 .create-shell .editor-host .cm-scroller { height: var(--create-editor-height); }
 .site-tools { display: flex; flex-wrap: wrap; max-width: 100%; align-items: center; gap: 1.5rem; }
@@ -227,7 +227,7 @@ select.field option { background: var(--paper); color: var(--ink); }
 .remember-key strong { display: block; font-weight: 600; }
 .remember-key > span > span { display: block; margin-top: .375rem; color: var(--muted); font-size: .8125rem; }
 .draft-notice { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
-.mine-shell { padding-block: .5rem 2rem; }
+.mine-shell { padding-block-end: 2rem; }
 .mine-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem; padding: clamp(1.25rem, 4vw, 2.25rem); border-bottom: 1px solid var(--line); }
 .mine-heading > div { min-width: 0; }
 .mine-heading h1 { font: 500 clamp(2rem, 4vw, 2.75rem)/1.2 Georgia, serif; letter-spacing: -.04em; }
@@ -427,7 +427,7 @@ select.field option { background: var(--paper); color: var(--ink); }
 .markdown-body .mermaid-diagram .diagram-message { margin: 0 0 1rem; }
 .diagram-actions { display: flex; align-items: center; }
 html:has(.diagram-fullscreen[open]) { overflow: hidden; }
-.diagram-fullscreen { inset: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--code-bg); color: var(--ink); }
+.diagram-fullscreen { inset: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--code-bg); color: var(--ink); }
 .diagram-fullscreen[open] { display: flex; flex-direction: column; }
 .markdown-body.diagram-fullscreen .code-header { flex-shrink: 0; border-radius: 0; }
 .markdown-body.diagram-fullscreen .mermaid-diagram { flex: 1; min-height: 0; overflow: auto; }
@@ -448,7 +448,6 @@ html:has(.diagram-fullscreen[open]) { overflow: hidden; }
 
 @media (min-width: 40rem) {
   .create-shell { --create-editor-height: clamp(16rem, calc(100dvh - 27rem), 44rem); }
-  .site-header { padding-block: 2rem; }
   .site-caption, .workspace-format { display: block; }
   .workspace-bar { padding-inline: 1.25rem; }
   .preview-pane, .how-pane { padding: 1.5rem 3rem 3.5rem; }
