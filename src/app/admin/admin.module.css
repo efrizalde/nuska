@@ -33,7 +33,7 @@
 .loginBody h2, .empty h2 { font: 500 1.65rem/1.2 Georgia, serif; letter-spacing: -.025em; }
 .signIn { display: grid; gap: .625rem; margin-block: 1.5rem 1.125rem; }
 .signIn label, .search label { font-size: .875rem; font-weight: 600; }
-.signIn input, .search input { border-radius: .5rem; box-shadow: none; }
+.signIn input, .search input { margin-block-start: 0; border-radius: .5rem; box-shadow: none; }
 .signIn input[aria-invalid="true"], .search input[aria-invalid="true"] { border-color: var(--error); }
 .signIn button { margin-block-start: .5rem; }
 .loginError { color: var(--error); font-size: .875rem; }
@@ -118,6 +118,7 @@
   border-radius: .875rem;
   background: var(--paper);
   color: var(--ink);
+  text-align: start;
 }
 .dialog::backdrop { background: rgb(10 25 21 / 64%); }
 .dialog h2 { font-size: 1.85rem; }
@@ -141,6 +142,9 @@
   .published, .expiry { grid-column: 1; }
   .actions { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
   .mobileLabel { display: inline; }
+}
+@media (max-width: 23rem) {
+  .dialogActions > button { flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .primary, .secondary, .danger, .remove { transition: none; }
