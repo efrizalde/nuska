@@ -26,6 +26,7 @@ const config: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       { source: "/admin", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
+      { source: "/admin/:path*", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
     ];
   },
 };

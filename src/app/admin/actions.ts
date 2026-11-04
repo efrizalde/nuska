@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { deleteAdminPaste } from "../../lib/admin/pastes";
-import { adminEnabled, endAdminSession, matchesAdminPassword, startAdminSession } from "../../lib/admin/session";
+import { adminEnabled, changeAdminPassword, endAdminSession, matchesAdminPassword, startAdminSession } from "../../lib/admin/session";
 import { PasteError } from "../../lib/pastes/model";
 import { limitAdminLogin } from "../../lib/pastes/rate-limit";
 import { adminUrl, parseAdminSlug } from "./location";
@@ -14,9 +14,25 @@ export async function signIn(form: FormData) {
   } catch (error) {
     redirect(error instanceof PasteError && error.code === "rate_limited" ? "/admin?status=limited" : "/admin?status=unavailable");
   }
-  if (!matchesAdminPassword(form.get("password"))) redirect("/admin?status=incorrect");
-  await startAdminSession();
+  let correct: boolean;
+  try { correct = await matchesAdminPassword(form.get("password")); }
+  catch { redirect("/admin?status=unavailable"); }
+  if (!correct) redirect("/admin?status=incorrect");
+  let started: boolean;
+  try { started = await startAdminSession(form.get("password")); }
+  catch { redirect("/admin?status=unavailable"); }
+  if (!started) redirect("/admin?status=incorrect");
   redirect("/admin");
+}
+
+export async function updatePassword(_previous: string, form: FormData): Promise<string> {
+  try {
+    await limitAdminLogin();
+    if (form.get("newPassword") !== form.get("confirmPassword")) return "mismatch";
+    return await changeAdminPassword(form.get("currentPassword"), form.get("newPassword"));
+  } catch (error) {
+    return error instanceof PasteError && error.code === "rate_limited" ? "limited" : "unavailable";
+  }
 }
 
 export async function signOut() {

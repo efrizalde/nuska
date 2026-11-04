@@ -100,6 +100,8 @@ Production write/preview endpoints fail closed (503) if `RATE_LIMIT_SECRET` or F
 
 Open `/admin` to list published paste metadata and permanently remove a paste. The list is private and does not show Markdown source or edit keys. Sign-in attempts are rate limited, and sessions expire after one hour. With the local Firestore emulator, the default password is `2202`. Production requires `ADMIN_PASSWORD` and `RATE_LIMIT_SECRET`; the local default is never accepted there.
 
+Signed-in admins can change their password from the admin panel. The new password is stored as a salted scrypt hash in Firestore, and changing it signs out all admin sessions. To recover access, replace `ADMIN_PASSWORD` with a new random value of at least 32 bytes in Vercel and redeploy production. This resets the in-app password and invalidates existing sessions.
+
 ## Docs
 
 - `SPEC.md`: product and engineering requirements: routes, data, rendering, security, UX, operations

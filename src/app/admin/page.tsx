@@ -78,6 +78,7 @@ export default async function AdminPage({ searchParams }: {
           </div>
 
           <div className={styles.headingActions}>
+            <Link href="/admin/password" className={styles.ghostButton}>Change password</Link>
             <Link href="/new" className={styles.ghostButton}>Write a paste</Link>
             <form action={signOut}>
               <SubmitButton className={styles.secondary} pendingLabel="Signing out…">Sign out</SubmitButton>

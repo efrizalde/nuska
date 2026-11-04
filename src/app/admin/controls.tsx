@@ -255,6 +255,7 @@ export function LoginVault({ enabled, status, message }: {
         )}
 
         <footer className={styles.loginFooter}>
+          <Link href="/admin/password" className={styles.backLink}>Forgot password?</Link>
           <Link href="/" className={styles.backLink}>
             <Icon icon={arrowLeftIcon} width={16} height={16} aria-hidden="true" />
             <span>Back to Nuska</span>
