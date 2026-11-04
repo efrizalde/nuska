@@ -5,9 +5,12 @@ import { PasteError } from "../pastes/model";
 import { validateSlug } from "../pastes/validation";
 import { hasAdminSession } from "./session";
 
-export async function listAdminPastes(after?: string) {
+export async function listAdminPastes({ after, slug }: { after?: string; slug?: string }) {
   if (!(await hasAdminSession())) throw new PasteError("forbidden");
-  const page = await new FirestorePasteRepository(adminFirestore()).listSummaries(after && validateSlug(after));
+  const page = await new FirestorePasteRepository(adminFirestore()).listSummaries({
+    after: after && validateSlug(after),
+    slug: slug && validateSlug(slug),
+  });
   return { ...page, readAt: Date.now() };
 }
 

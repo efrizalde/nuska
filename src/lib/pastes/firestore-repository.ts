@@ -48,10 +48,12 @@ export class FirestorePasteRepository implements PasteRepository {
     return snapshot.exists ? decode(snapshot.data() as StoredPaste) : null;
   }
 
-  async listSummaries(after?: string): Promise<{ rows: PasteSummary[]; next?: string }> {
-    const query = this.db.collection("pastes").orderBy(FieldPath.documentId())
-      .select("title", "createdAt", "expiresAt").limit(26);
-    const { docs } = await (after ? query.startAfter(after) : query).get();
+  async listSummaries({ after, slug }: { after?: string; slug?: string }): Promise<{ rows: PasteSummary[]; next?: string }> {
+    let query = this.db.collection("pastes").orderBy(FieldPath.documentId())
+      .select("title", "createdAt", "expiresAt");
+    if (slug) query = query.where(FieldPath.documentId(), "==", slug).limit(1);
+    else query = (after ? query.startAfter(after) : query).limit(26);
+    const { docs } = await query.get();
     const rows = docs.slice(0, 25).map((doc) => {
       const { title, createdAt, expiresAt } = doc.data() as Pick<StoredPaste, "title" | "createdAt" | "expiresAt">;
       return { slug: doc.id, title, createdAt: createdAt.toDate(), expiresAt: expiresAt?.toDate() ?? null };
