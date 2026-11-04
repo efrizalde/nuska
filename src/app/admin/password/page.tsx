@@ -8,13 +8,20 @@ import wizardStyles from "./password.module.css";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Admin password", robots: { index: false, follow: false } };
 
-export default async function AdminPasswordPage() {
+export default async function AdminPasswordPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+  const { status } = await searchParams;
   const signedIn = await hasAdminSession();
   return (
     <main className={"app-shell " + styles.workspace}>
       <section className={"glass-surface " + wizardStyles.panel}>
         <Link href="/admin" className={styles.backLink}>← Back to admin</Link>
-        {signedIn ? <PasswordWizard /> : (
+        {status === "updated" && !signedIn ? (
+          <>
+            <h1>Password updated</h1>
+            <p>All admin sessions have been signed out. Sign in with your new password.</p>
+            <Link href="/admin" className={styles.primary}>Go to sign in</Link>
+          </>
+        ) : signedIn ? <PasswordWizard /> : (
           <>
             <h1>Reset your admin password</h1>
             <p>If you can’t sign in, replace the <code>ADMIN_PASSWORD</code> environment variable in your Vercel project with a new random password of at least 32 bytes, then redeploy the production deployment.</p>

@@ -93,7 +93,6 @@ export async function changeAdminPassword(current: FormDataEntryValue | null, ne
     salt, hash, anchor: digest(state.secret).toString("hex"), version: randomBytes(32).toString("hex"),
   });
   if (!saved) return "changed" as const;
-  await endAdminSession();
   return "ok" as const;
 }
 

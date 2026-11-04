@@ -26,13 +26,16 @@ export async function signIn(form: FormData) {
 }
 
 export async function updatePassword(_previous: string, form: FormData): Promise<string> {
+  let result: string;
   try {
     await limitAdminLogin();
     if (form.get("newPassword") !== form.get("confirmPassword")) return "mismatch";
-    return await changeAdminPassword(form.get("currentPassword"), form.get("newPassword"));
+    result = await changeAdminPassword(form.get("currentPassword"), form.get("newPassword"));
   } catch (error) {
     return error instanceof PasteError && error.code === "rate_limited" ? "limited" : "unavailable";
   }
+  if (result === "ok") redirect("/admin/password?status=updated");
+  return result;
 }
 
 export async function signOut() {

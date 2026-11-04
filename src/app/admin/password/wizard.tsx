@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState, useState } from "react";
 import { updatePassword } from "../actions";
 import { SubmitButton } from "../controls";
@@ -20,13 +19,6 @@ const messages: Record<string, string> = {
 export function PasswordWizard() {
   const [step, setStep] = useState(1);
   const [state, action] = useActionState(updatePassword, "");
-  if (state === "ok") return (
-    <div className={wizardStyles.content} role="status">
-      <h1>Password updated</h1>
-      <p>All admin sessions have been signed out. Sign in with your new password.</p>
-      <Link href="/admin" className={styles.primary}>Go to sign in</Link>
-    </div>
-  );
   return (
     <div className={wizardStyles.content}>
       <h1>Change password</h1>
