@@ -10,6 +10,7 @@ export type PasteRecord = {
 };
 
 export type PublicPaste = Pick<PasteRecord, "slug" | "title" | "content" | "createdAt" | "updatedAt" | "expiresAt">;
+export type PasteSummary = Pick<PasteRecord, "slug" | "title" | "createdAt" | "expiresAt">;
 
 export type PasteErrorCode = "invalid" | "too_large" | "conflict" | "not_found" | "expired" | "forbidden" | "unavailable" | "rate_limited";
 

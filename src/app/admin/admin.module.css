@@ -1,0 +1,18 @@
+.login { max-width: 30rem; }
+.signIn, .row, .pagination { padding: 1.25rem clamp(1.25rem, 4vw, 2.25rem); }
+.signIn { display: grid; gap: .75rem; }
+.signIn label { font-size: .875rem; font-weight: 600; }
+.signIn button { justify-self: start; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .875rem 1.25rem; align-items: start; }
+.row + .row, .pagination { border-top: 1px solid var(--line); }
+.remove { justify-self: end; }
+.remove summary { cursor: pointer; min-width: 0; }
+.remove[open] { grid-column: 1 / -1; justify-self: start; }
+.remove form { display: grid; justify-items: start; gap: .75rem; margin-top: .75rem; }
+.remove p { color: var(--muted); font-size: .875rem; overflow-wrap: anywhere; }
+.pagination { display: flex; flex-wrap: wrap; gap: .75rem; }
+
+@media (max-width: 30rem) {
+  .row { grid-template-columns: minmax(0, 1fr); }
+  .remove { justify-self: start; }
+}

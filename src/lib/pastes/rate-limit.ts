@@ -4,7 +4,7 @@ import { Timestamp } from "firebase-admin/firestore";
 import { adminFirestore } from "../firebase/admin";
 import { PasteError } from "./model";
 
-export type LimitAction = "paste:create" | "paste:update" | "paste:delete" | "paste:share-image" | "markdown:preview" | "edit-key:failure";
+export type LimitAction = "paste:create" | "paste:update" | "paste:delete" | "paste:share-image" | "markdown:preview" | "edit-key:failure" | "admin:login";
 
 // action -> [max hits, window ms]
 const LIMITS: Record<LimitAction, [number, number]> = {
@@ -14,6 +14,7 @@ const LIMITS: Record<LimitAction, [number, number]> = {
   "markdown:preview": [120, 60 * 1000],
   "paste:share-image": [60, 60 * 1000],
   "edit-key:failure": [20, 15 * 60 * 1000],
+  "admin:login": [10, 15 * 60 * 1000],
 };
 
 export interface RateLimiter {
@@ -94,19 +95,23 @@ export function rateLimiter(): RateLimiter {
   return (firestore ??= new FirestoreLimiter());
 }
 
-function keyFor(request: Request, action: LimitAction): string {
+function keyFor(action: LimitAction, ip: string): string {
   const secret = process.env.RATE_LIMIT_SECRET;
   if (!secret) {
     if (process.env.NODE_ENV === "production") throw new PasteError("unavailable");
     return `${action}:dev`;
   }
-  return hmacKey(secret, action, clientIp(request));
+  return hmacKey(secret, action, ip);
 }
 
 export async function limit(request: Request, action: LimitAction): Promise<void> {
-  await rateLimiter().hit(action, keyFor(request, action));
+  await rateLimiter().hit(action, keyFor(action, clientIp(request)));
 }
 
 export async function limitCheck(request: Request, action: LimitAction): Promise<void> {
-  if (await rateLimiter().blocked(action, keyFor(request, action))) throw new PasteError("rate_limited");
+  if (await rateLimiter().blocked(action, keyFor(action, clientIp(request)))) throw new PasteError("rate_limited");
+}
+
+export async function limitAdminLogin(): Promise<void> {
+  await rateLimiter().hit("admin:login", keyFor("admin:login", "global"));
 }

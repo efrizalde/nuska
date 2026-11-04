@@ -1,6 +1,6 @@
 import "server-only";
-import { Timestamp, type Firestore } from "firebase-admin/firestore";
-import { PasteError, type PasteRecord } from "./model";
+import { FieldPath, Timestamp, type Firestore } from "firebase-admin/firestore";
+import { PasteError, type PasteRecord, type PasteSummary } from "./model";
 import type { PasteRepository } from "./repository";
 
 type StoredPaste = Omit<PasteRecord, "createdAt" | "updatedAt" | "expiresAt"> & {
@@ -46,6 +46,17 @@ export class FirestorePasteRepository implements PasteRepository {
   async getBySlug(slug: string): Promise<PasteRecord | null> {
     const snapshot = await this.ref(slug).get();
     return snapshot.exists ? decode(snapshot.data() as StoredPaste) : null;
+  }
+
+  async listSummaries(after?: string): Promise<{ rows: PasteSummary[]; next?: string }> {
+    const query = this.db.collection("pastes").orderBy(FieldPath.documentId())
+      .select("title", "createdAt", "expiresAt").limit(26);
+    const { docs } = await (after ? query.startAfter(after) : query).get();
+    const rows = docs.slice(0, 25).map((doc) => {
+      const { title, createdAt, expiresAt } = doc.data() as Pick<StoredPaste, "title" | "createdAt" | "expiresAt">;
+      return { slug: doc.id, title, createdAt: createdAt.toDate(), expiresAt: expiresAt?.toDate() ?? null };
+    });
+    return { rows, next: docs.length > 25 ? rows[24].slug : undefined };
   }
 
   async update(slug: string, mutate: (current: PasteRecord) => PasteRecord): Promise<PasteRecord> {

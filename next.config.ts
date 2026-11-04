@@ -23,7 +23,10 @@ const securityHeaders = [
 
 const config: NextConfig = {
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      { source: "/admin", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
+    ];
   },
 };
 

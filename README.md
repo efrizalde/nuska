@@ -88,12 +88,17 @@ Zero-config Next.js deploy. Import the repo, then set env vars in the Vercel pro
 - `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`: service-account JSON from Firebase Console → Project settings → Service accounts. Keep the private key's `\n` escapes.
 - `APP_URL`: canonical HTTPS origin (e.g. `https://yourdomain.vercel.app`).
 - `EDIT_KEY_PEPPER`, `RATE_LIMIT_SECRET`: two independent ≥32-byte random secrets.
+- Optional: `ADMIN_PASSWORD`, a separate random password of at least 32 bytes. Without it, production admin sign-in is disabled.
 - Optional: `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` (both or neither).
 - Do **not** set `FIRESTORE_EMULATOR_HOST` in production.
 
 Also required once in the Firebase project: **Firestore Database** in Native mode (Console → Build → Firestore Database → Create database). Rate limiting stores fixed-window counters in a `rate_limits` collection; enabling Firestore TTL on the `expiresAt` field is optional cleanup, windows self-expire logically.
 
 Production write/preview endpoints fail closed (503) if `RATE_LIMIT_SECRET` or Firebase credentials are missing.
+
+## Admin panel
+
+Open `/admin` to list published paste metadata and permanently remove a paste. The list is private and does not show Markdown source or edit keys. Sign-in attempts are rate limited, and sessions expire after one hour. With the local Firestore emulator, the default password is `2202`. Production requires `ADMIN_PASSWORD` and `RATE_LIMIT_SECRET`; the local default is never accepted there.
 
 ## Docs
 
