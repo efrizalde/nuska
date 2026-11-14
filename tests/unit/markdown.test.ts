@@ -76,6 +76,83 @@ describe("safe Markdown", () => {
     expect((await response.json()).html).toBe(html);
   });
 
+  it("keeps unescaped pipes in table code spans in published and preview output", async () => {
+    const content = [
+      "| `Name | alias` | Status |",
+      "| --- | --- |",
+      '| `{"food": "chicken | beef"}` | OK |',
+      "| ` bauwbuaw | huawdiw ` | spaced |",
+      "| ``a `tick` | b`` | longer delimiter |",
+      "| `a\\|b` and `c | d` | already escaped |",
+      "| \\``a | b` | escaped first backtick |",
+      "| plain | ordinary separator |",
+    ].join("\n");
+    const html = await renderMarkdownHtml(content);
+    expect(html).toContain("<th><code>Name | alias</code></th>");
+    expect(html).toContain('<td><code>{"food": "chicken | beef"}</code></td>\n<td>OK</td>');
+    expect(html).toContain("<td><code>bauwbuaw | huawdiw</code></td>\n<td>spaced</td>");
+    expect(html).toContain("<td><code>a `tick` | b</code></td>\n<td>longer delimiter</td>");
+    expect(html).toContain("<td><code>a|b</code> and <code>c | d</code></td>\n<td>already escaped</td>");
+    expect(html).toContain("<td>`<code>a | b</code></td>\n<td>escaped first backtick</td>");
+    expect(html).toContain("<td>plain</td>\n<td>ordinary separator</td>");
+    const response = await POST(new Request("http://localhost/api/markdown/preview", {
+      method: "POST", body: JSON.stringify({ content }),
+    }));
+    expect(response.status).toBe(200);
+    expect((await response.json()).html).toBe(html);
+  });
+
+  it("preserves code pipes in nested tables with CRLF line endings", async () => {
+    const html = await renderMarkdownHtml([
+      "> | Value | Status |",
+      "> | --- | --- |",
+      "> | `a | b` | OK |",
+    ].join("\r\n"));
+    expect(html).toContain("<blockquote>");
+    expect(html).toContain("<td><code>a | b</code></td>\n<td>OK</td>");
+  });
+
+  it("leaves escaped and unmatched backticks as ordinary table text", async () => {
+    const html = await renderMarkdownHtml([
+      "| Value | Status |",
+      "| --- | --- |",
+      "| `unclosed | OK |",
+      "| \\`literal | OK |",
+    ].join("\n"));
+    expect(html).toContain("<td>`unclosed</td>\n<td>OK</td>");
+    expect(html).toContain("<td>`literal</td>\n<td>OK</td>");
+  });
+
+  it("leaves pipes outside tables and inside fenced code unchanged", async () => {
+    const content = [
+      "Outside `a | b` and `a\\|b`.",
+      "",
+      "```text",
+      "| Value | Status |",
+      "| --- | --- |",
+      "| `a | b` | OK |",
+      "```",
+      "",
+      "| Value | Status |",
+      "| --- | --- |",
+      "| `safe | <img src=x onerror=alert(1)>` | OK |",
+    ].join("\n");
+    const tree = await markdownProcessor.run(markdownProcessor.parse(content));
+    const code: string[] = [];
+    visit(tree, "element", (node) => {
+      if (node.tagName !== "code") return;
+      let value = "";
+      visit(node, "text", (text) => { value += text.value; });
+      code.push(value);
+    });
+    expect(code).toEqual([
+      "a | b", "a\\|b",
+      "| Value | Status |\n| --- | --- |\n| `a | b` | OK |\n",
+      "safe | <img src=x onerror=alert(1)>",
+    ]);
+    expect(String(markdownProcessor.stringify(tree))).not.toContain("<img");
+  });
+
   it("only recognizes bare break tags, leaving code literal and other HTML inactive", async () => {
     const html = await renderMarkdownHtml(`Before<br onclick="alert(1)">after<br style="color:red">end <img src=x onerror=alert(1)> <iframe src="https://example.com"></iframe>
 

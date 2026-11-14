@@ -11,6 +11,7 @@ import remarkRehype from "remark-rehype";
 import { createHighlighter } from "shiki";
 import { unified } from "unified";
 import { SKIP, visit } from "unist-util-visit";
+import { remarkTableCode } from "./table-code";
 
 function safeLink(href: string): boolean {
   return !href.startsWith("//") && (
@@ -184,6 +185,7 @@ export const markdownProcessor = unified()
   .use(remarkParse)
   .use(remarkMath)
   .use(remarkGfm)
+  .use(remarkTableCode)
   .use(remarkRehype, {
     clobberPrefix: "",
     handlers: {
