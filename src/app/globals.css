@@ -213,19 +213,23 @@ select.field option { background: var(--paper); color: var(--ink); }
 .result-panel { padding: clamp(1.5rem, 5vw, 3rem); }
 .result-panel h2 { font: 2rem/1.3 Georgia, serif; letter-spacing: -.03em; }
 .result-panel > p { margin-top: .75rem; line-height: 1.6; }
-.remember-key { display: flex; align-items: flex-start; gap: .75rem; padding: 1rem 0 0; border-top: 1px solid var(--line); font-size: .875rem; line-height: 1.5; cursor: pointer; }
-.remember-key input, .markdown-body .task-list-item input { appearance: none; display: inline-grid; place-items: center; flex-shrink: 0; width: 1.125rem; height: 1.125rem; margin: 0; border: 1.5px solid var(--control); border-radius: .3125rem; background: var(--paper); color: var(--accent-ink); opacity: 1; }
-.remember-key input { margin-top: .125rem; cursor: pointer; }
-.remember-key input:checked, .markdown-body .task-list-item input:checked { background: var(--accent); border-color: var(--accent); }
-.remember-key input::after, .markdown-body .task-list-item input::after { content: ""; width: .3125rem; height: .5625rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-.0625rem) rotate(45deg); opacity: 0; }
-.remember-key input:checked::after, .markdown-body .task-list-item input:checked::after { opacity: 1; }
-.remember-key:hover input:not(:checked) { border-color: var(--accent); }
+.remember-key { display: grid; gap: .75rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: .875rem; line-height: 1.5; }
+.remember-key-actions { display: flex; flex-wrap: wrap; align-items: stretch; gap: .5rem; }
+.remember-key-save { flex: 1 1 15rem; min-width: 0; }
+.button.remember-key-save[aria-disabled="true"], .button.remember-key-save[aria-disabled="true"]:is(:hover, :active) { background: var(--soft); color: var(--accent); border-color: var(--accent); box-shadow: none; transform: none; cursor: default; }
+.remember-key-save[data-saved="true"] .action-icon { animation: key-saved-check 380ms cubic-bezier(.16, 1, .3, 1); }
+@keyframes key-saved-check { from { clip-path: inset(0 100% 0 0); transform: scale(.65) rotate(-12deg); } to { clip-path: inset(0); transform: scale(1) rotate(0); } }
+.remember-key-remove { padding-inline: .75rem; }
+.remember-key-help { color: var(--muted); font-size: .8125rem; }
+.remember-key-error { color: var(--error); font-size: .8125rem; }
+.markdown-body .task-list-item input { appearance: none; display: inline-grid; place-items: center; flex-shrink: 0; width: 1.125rem; height: 1.125rem; margin: 0; border: 1.5px solid var(--control); border-radius: .3125rem; background: var(--paper); color: var(--accent-ink); opacity: 1; }
+.markdown-body .task-list-item input:checked { background: var(--accent); border-color: var(--accent); }
+.markdown-body .task-list-item input::after { content: ""; width: .3125rem; height: .5625rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-.0625rem) rotate(45deg); opacity: 0; }
+.markdown-body .task-list-item input:checked::after { opacity: 1; }
 @media (forced-colors: active) {
-  .remember-key input, .markdown-body .task-list-item input { appearance: auto; }
-  .remember-key input::after, .markdown-body .task-list-item input::after { display: none; }
+  .markdown-body .task-list-item input { appearance: auto; }
+  .markdown-body .task-list-item input::after { display: none; }
 }
-.remember-key strong { display: block; font-weight: 600; }
-.remember-key > span > span { display: block; margin-top: .375rem; color: var(--muted); font-size: .8125rem; }
 .draft-notice { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
 .mine-shell { padding-block-end: 2rem; }
 .mine-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem; padding: clamp(1.25rem, 4vw, 2.25rem); border-bottom: 1px solid var(--line); }
@@ -465,4 +469,5 @@ html:has(.diagram-fullscreen[open]) { overflow: hidden; }
   .button, .workspace-tabs button, .theme-selection, .theme-option, .theme-option svg, .field, .reader-actions :is(a, button), .markdown-body .code-copy, .preview-pane .markdown-body[data-updating] { transition: none; }
   .button:active:not(:disabled) { transform: none; }
   .action-icon.is-spinning { animation: none; }
+  .remember-key-save[data-saved="true"] .action-icon { animation: none; }
 }

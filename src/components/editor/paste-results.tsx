@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
-import { forgetPaste, rememberPaste } from "../../lib/local";
+import { useEffect, useRef, useState } from "react";
+import { forgetPaste, rememberPaste, savedEditKey } from "../../lib/local";
 import { ActionIcon } from "../action-icon";
 
 export function PublishedResult({ paste, title, notice, onCopy, onNew }: {
@@ -13,7 +13,32 @@ export function PublishedResult({ paste, title, notice, onCopy, onNew }: {
   onNew: () => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
+  const saveButton = useRef<HTMLButtonElement>(null);
+  const [keySaved, setKeySaved] = useState(false);
+  const [saveError, setSaveError] = useState("");
   useEffect(() => { heading.current?.focus(); }, []);
+
+  function saveKey() {
+    if (keySaved) return;
+    rememberPaste({ slug: paste.slug, title, editKey: paste.editKey });
+    if (savedEditKey(paste.slug) !== paste.editKey) {
+      setSaveError("Couldn't save the key in this browser. Copy it somewhere safe, then try again.");
+      return;
+    }
+    setSaveError("");
+    setKeySaved(true);
+  }
+
+  function removeKey() {
+    forgetPaste(paste.slug);
+    if (savedEditKey(paste.slug) === paste.editKey) {
+      setSaveError("Couldn't remove the key from this browser. Try again.");
+      return;
+    }
+    setSaveError("");
+    setKeySaved(false);
+    saveButton.current?.focus();
+  }
 
   return (
     <section className="glass-surface published-result" aria-label="Publishing result">
@@ -39,10 +64,17 @@ export function PublishedResult({ paste, title, notice, onCopy, onNew }: {
             <code>{paste.editKey}</code>
             <button className="button secondary" type="button" onClick={() => onCopy(paste.editKey, "Edit key")}><ActionIcon name="copy" />Copy edit key</button>
             <p className="result-key-help">Save it somewhere safe, like a password manager. Without this key, you can&apos;t edit or delete your paste. We can&apos;t recover it.</p>
-            <label className="remember-key">
-              <input type="checkbox" onChange={(event) => event.target.checked ? rememberPaste({ slug: paste.slug, title, editKey: paste.editKey }) : forgetPaste(paste.slug)} />
-              <span><strong>Save the edit key in this browser</strong><span>Anyone using this browser profile can access it. Clearing site data removes it. Keep a separate copy too.</span></span>
-            </label>
+            <div className="remember-key">
+              <div className="remember-key-actions">
+                <button ref={saveButton} className="button secondary remember-key-save" type="button" aria-disabled={keySaved || undefined} aria-describedby="remember-key-help" data-saved={keySaved || undefined} onClick={saveKey}>
+                  <ActionIcon name={keySaved ? "check" : "save"} />
+                  <span aria-live="polite">{keySaved ? "Saved in this browser" : "Save the edit key in this browser"}</span>
+                </button>
+                {keySaved && <button className="button secondary remember-key-remove" type="button" aria-label="Remove the edit key from this browser" onClick={removeKey}>Remove</button>}
+              </div>
+              <p id="remember-key-help" className="remember-key-help">Anyone using this browser profile can access it. Clearing site data removes it. Keep a separate copy too.</p>
+              {saveError && <p className="remember-key-error" role="alert">{saveError}</p>}
+            </div>
           </dd>
         </div>
       </dl>

@@ -62,17 +62,21 @@ test("published result layout and controls", async ({ page, context, baseURL }) 
   await expect(result.locator(".result-fields code")).toHaveText(editKey);
   await expect(result.getByRole("link", { name: "Open paste", exact: true })).toHaveAttribute("href", `/${slug}`);
   await expect(result.getByRole("link", { name: "Edit paste", exact: true })).toHaveAttribute("href", `/${slug}/edit`);
-  const remember = result.getByRole("checkbox", { name: /Save the edit key in this browser/ });
-  await expect(remember).not.toBeChecked();
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("nuska:pastes") ?? "[]").length)).toBe(0);
+  const remember = result.locator(".remember-key-save");
+  await expect(remember).toHaveAccessibleName("Save the edit key in this browser");
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("nuska:pastes") ?? "[]"))).toEqual([]);
   await result.getByRole("button", { name: "Copy URL", exact: true }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${baseURL}/${slug}`);
   await result.getByRole("button", { name: "Copy edit key", exact: true }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(editKey);
-  await remember.check();
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("nuska:pastes") ?? "[]").length)).toBe(1);
-  await remember.uncheck();
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("nuska:pastes") ?? "[]").length)).toBe(0);
+  await remember.click();
+  await expect(remember).toHaveAccessibleName("Saved in this browser");
+  await expect(remember).toHaveAttribute("aria-disabled", "true");
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("nuska:pastes") ?? "[]"))).toMatchObject([{ slug, editKey }]);
+  await result.getByRole("button", { name: "Remove the edit key from this browser", exact: true }).click();
+  await expect(remember).toHaveAccessibleName("Save the edit key in this browser");
+  await expect(remember).toBeFocused();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("nuska:pastes") ?? "[]"))).toEqual([]);
   for (const width of [320, 390, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     for (const theme of ["Light theme", "Dark theme"]) {
@@ -97,6 +101,38 @@ test("published result layout and controls", async ({ page, context, baseURL }) 
   await result.getByRole("button", { name: "New paste", exact: true }).click();
   await expect(page.locator(".cm-content")).toHaveText("");
   await expect(page.getByRole("button", { name: "Publish paste", exact: true })).toBeVisible();
+});
+
+test("published result reports failed key storage without claiming success", async ({ page, baseURL }) => {
+  const slug = "storage-failure";
+  const editKey = "demo-only-storage-failure-key";
+  await page.route("**/api/markdown/preview", (route) => route.fulfill({ json: { html: "<p>Preview</p>" } }));
+  await page.route("**/api/pastes", (route) => route.fulfill({ status: 201, json: { slug, url: `${baseURL}/${slug}`, editKey } }));
+  await page.goto("/new");
+  await page.locator(".cm-content").fill("# Storage failure");
+  await page.getByRole("button", { name: "Publish paste", exact: true }).click();
+  const result = page.getByRole("region", { name: "Publishing result" });
+  const save = result.locator(".remember-key-save");
+  const write = await page.evaluateHandle(() => Storage.prototype.setItem);
+  await page.evaluate(() => { Storage.prototype.setItem = () => { throw new Error("Storage unavailable"); }; });
+  await save.click();
+  await expect(result.getByRole("alert")).toContainText("Couldn't save the key");
+  await expect(save).toHaveAccessibleName("Save the edit key in this browser");
+  await expect(save).toBeEnabled();
+  expect(await page.evaluate(() => localStorage.getItem("nuska:pastes"))).toBeNull();
+  await page.evaluate((original) => { Storage.prototype.setItem = original; }, write);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await save.focus();
+  await page.keyboard.press("Space");
+  await expect(save).toHaveAccessibleName("Saved in this browser");
+  await expect(result.getByRole("alert")).toHaveCount(0);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("nuska:pastes") ?? "[]"))).toMatchObject([{ slug, editKey }]);
+  expect(await save.locator("svg").evaluate((icon) => getComputedStyle(icon).animationName)).toBe("none");
+  await page.evaluate(() => { Storage.prototype.setItem = () => { throw new Error("Storage unavailable"); }; });
+  await result.getByRole("button", { name: "Remove the edit key from this browser", exact: true }).click();
+  await expect(result.getByRole("alert")).toContainText("Couldn't remove the key");
+  await expect(save).toHaveAccessibleName("Saved in this browser");
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("nuska:pastes") ?? "[]"))).toMatchObject([{ slug, editKey }]);
 });
 
 test("deleted result layout and links", async ({ page }) => {
