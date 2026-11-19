@@ -20,7 +20,7 @@ const expiries = [
   { value: "30d", label: "30 days" },
 ] as const;
 type Expiry = (typeof expiries)[number]["value"];
-type CreateResult = { slug: string; url: string; editKey: string };
+type CreateResult = { slug: string; title: string | null; url: string; editKey: string };
 type Props =
   | { mode: "create"; turnstileSiteKey?: string; howExampleHtml?: string }
   | { mode: "edit"; slug: string; initialTitle: string | null; initialContent: string; howExampleHtml?: string };
@@ -68,6 +68,8 @@ export function PasteEditor(props: Props) {
   const [deleted, setDeleted] = useState(false);
   const [draftChoice, setDraftChoice] = useState<Draft | null>(null);
   const [editorReady, setEditorReady] = useState(false);
+  const [floatingOpen, setFloatingOpen] = useState(false);
+  const [floatingPhase, setFloatingPhase] = useState<"hidden" | "visible" | "hiding">("hidden");
   const [turnstileToken, setTurnstileToken] = useState("");
   const turnstileRef = useRef<HTMLDivElement>(null);
   const turnstileWidget = useRef<string | undefined>(undefined);
@@ -76,10 +78,15 @@ export function PasteEditor(props: Props) {
   const viewRef = useRef<EditorView | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const howRef = useRef<HTMLDivElement>(null);
+  const submitButtonRef = useRef<HTMLButtonElement>(null);
+  const floatingDockRef = useRef<HTMLDivElement>(null);
+  const floatingToggleRef = useRef<HTMLButtonElement>(null);
+  const skipDirtyRef = useRef(false);
   const initial = useRef(props.mode === "edit" ? props.initialContent : "");
   const bytes = useMemo(() => utf8.encode(content).length, [content]);
   const overLimit = bytes > MAX_BYTES;
   const empty = !content.trim();
+  const canReset = !editing && (Boolean(content || title || slug) || expiry !== "never");
   const previewPending = !empty && !overLimit && preview.source !== content;
   const previewUpdating = previewPending && Boolean(preview.html);
   const previewError = overLimit ? errors.too_large : preview.source === content ? preview.error : "";
@@ -97,7 +104,7 @@ export function PasteEditor(props: Props) {
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
             setContent(update.state.doc.toString());
-            setDirty(true);
+            if (!skipDirtyRef.current) setDirty(true);
           }
         }),
       ],
@@ -213,6 +220,126 @@ export function PasteEditor(props: Props) {
     return () => window.removeEventListener("beforeunload", guard);
   }, [dirty]);
 
+  useEffect(() => {
+    if (editing || created || deleted) return;
+    const target = submitButtonRef.current;
+    if (!target) return;
+    const updateVisibility = (visible: boolean) => {
+      if (!visible) {
+        setFloatingPhase("visible");
+        return;
+      }
+      setFloatingOpen(false);
+      setFloatingPhase((current) => (current === "visible" ? "hiding" : current));
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && floatingDockRef.current?.contains(active)) {
+        if (!target.disabled) target.focus({ preventScroll: true });
+        else viewRef.current?.focus();
+      }
+    };
+    if (typeof IntersectionObserver === "undefined") {
+      const check = () => {
+        const rect = target.getBoundingClientRect();
+        updateVisibility(rect.top < window.innerHeight && rect.bottom > 0);
+      };
+      check();
+      window.addEventListener("scroll", check, { passive: true });
+      window.addEventListener("resize", check, { passive: true });
+      return () => {
+        window.removeEventListener("scroll", check);
+        window.removeEventListener("resize", check);
+      };
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        if (!entry) return;
+        updateVisibility(entry.isIntersecting);
+      },
+      { threshold: 0.1 },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [editing, created, deleted]);
+
+  useEffect(() => {
+    if (floatingPhase !== "hiding") return;
+    const dock = floatingDockRef.current;
+    if (!dock) return;
+    let cancelled = false;
+    const finish = () => {
+      if (!cancelled) setFloatingPhase((current) => (current === "hiding" ? "hidden" : current));
+    };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const frame = requestAnimationFrame(() => {
+      if (cancelled) return;
+      const animations = typeof dock.getAnimations === "function" ? dock.getAnimations() : [];
+      if (animations.length === 0) {
+        finish();
+        return;
+      }
+      timer = setTimeout(finish, 700);
+      void Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
+        if (timer !== undefined) clearTimeout(timer);
+        finish();
+      });
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+      if (timer !== undefined) clearTimeout(timer);
+    };
+  }, [floatingPhase]);
+
+  useEffect(() => {
+    if (!floatingOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !floatingDockRef.current?.contains(event.target)) {
+        setFloatingOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      const wasInside = document.activeElement instanceof Node && floatingDockRef.current?.contains(document.activeElement);
+      setFloatingOpen(false);
+      if (wasInside) floatingToggleRef.current?.focus();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [floatingOpen]);
+
+  function resetDraft() {
+    if (busy || editing || !canReset) return;
+    if (!window.confirm("Clear this draft and start fresh? Your unsaved text and options in this browser will be removed.")) return;
+    clearDraft(draftKey);
+    initial.current = "";
+    const view = viewRef.current;
+    if (view && view.state.doc.length > 0) {
+      skipDirtyRef.current = true;
+      try {
+        view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: "" } });
+      } finally {
+        skipDirtyRef.current = false;
+      }
+    }
+    setContent("");
+    setTitle("");
+    setSlug("");
+    setExpiry("never");
+    setPreview({ source: "", html: "", error: "" });
+    setDirty(false);
+    setError("");
+    setNotice("Draft cleared.");
+    setOptionsOpen(false);
+    setFloatingOpen(false);
+    setTab("Text");
+    requestAnimationFrame(() => viewRef.current?.focus());
+  }
+
   async function copy(value: string, label: string) {
     try {
       await navigator.clipboard.writeText(value);
@@ -246,7 +373,7 @@ export function PasteEditor(props: Props) {
       setDirty(false);
       clearDraft(draftKey);
       if (editing) setNotice("Changes saved.");
-      else setCreated({ slug: body.slug, url: body.url, editKey: body.editKey });
+      else setCreated({ slug: body.slug, title: typeof body.title === "string" ? body.title : title.trim() || null, url: body.url, editKey: body.editKey });
     } catch {
       setError("We couldn't reach the server. Your text is still in the editor. Check your connection and try again.");
     } finally {
@@ -280,11 +407,11 @@ export function PasteEditor(props: Props) {
   }
 
   if (created) {
-    return <PublishedResult paste={created} title={title} notice={notice} onCopy={(value, label) => void copy(value, label)} onNew={() => { initial.current = ""; turnstileWidget.current = undefined; setTurnstileToken(""); setEditorReady(false); setCreated(null); setContent(""); setTitle(""); setSlug(""); setExpiry("never"); setPreview({ source: "", html: "", error: "" }); setNotice(""); setTab("Text"); }} />;
+    return <PublishedResult paste={created} title={created.title ?? ""} notice={notice} onCopy={(value, label) => void copy(value, label)} onNew={() => { initial.current = ""; turnstileWidget.current = undefined; setTurnstileToken(""); setEditorReady(false); setCreated(null); setContent(""); setTitle(""); setSlug(""); setExpiry("never"); setPreview({ source: "", html: "", error: "" }); setNotice(""); setTab("Text"); setFloatingOpen(false); setFloatingPhase("hidden"); }} />;
   }
 
   return (
-    <form onInvalidCapture={(event) => { setOptionsOpen(true); const field = event.target as HTMLInputElement; requestAnimationFrame(() => field.focus()); }} onSubmit={(event) => { event.preventDefault(); void save(); }}>
+    <form onInvalidCapture={(event) => { setOptionsOpen(true); setFloatingOpen(false); const field = event.target as HTMLInputElement; requestAnimationFrame(() => field.focus()); }} onSubmit={(event) => { event.preventDefault(); void save(); }}>
       {draftChoice && (
         <div className="message draft-notice" role="status">
           A draft saved in this browser on {new Date(draftChoice.savedAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })} differs from the published paste.
@@ -351,7 +478,45 @@ export function PasteEditor(props: Props) {
       {turnstileSiteKey && <div className="turnstile-widget" ref={turnstileRef} />}
       {error && <p className="message error-message" role="alert">{error}</p>}
       {notice && <p className="message" role="status">{notice}</p>}
-      <div className="publish-row"><p>Unlisted, not private.<span>Anyone with the link can read it.</span></p><div className="publish-actions">{editing && <button type="button" className="button danger" disabled={busy || !editKey} onClick={() => void remove()}><ActionIcon name="delete" />Delete paste</button>}<button type="submit" disabled={busy || overLimit || empty || (editing && !editKey)} className="button primary" aria-busy={busy}><ActionIcon name={busy ? "loading" : editing ? "save" : "publish"} />{busy ? "Working…" : editing ? "Save changes" : "Publish paste"}</button></div></div>
+      <div className="publish-row">
+        <p>Unlisted, not private.<span>Anyone with the link can read it.</span></p>
+        <div className="publish-actions">
+          {editing ? (
+            <button type="button" className="button danger" disabled={busy || !editKey} onClick={() => void remove()}><ActionIcon name="delete" />Delete paste</button>
+          ) : (
+            <button type="button" className="button secondary" disabled={busy || !canReset} onClick={resetDraft}><ActionIcon name="reset" />Reset</button>
+          )}
+          <button ref={submitButtonRef} type="submit" disabled={busy || overLimit || empty || (editing && !editKey)} className="button primary" aria-busy={busy}><ActionIcon name={busy ? "loading" : editing ? "save" : "publish"} />{busy ? "Working…" : editing ? "Save changes" : "Publish paste"}</button>
+        </div>
+      </div>
+      {!editing && (
+        <div
+          ref={floatingDockRef}
+          className="floating-dock"
+          data-state={floatingPhase}
+          data-open={floatingOpen ? "true" : "false"}
+          hidden={floatingPhase === "hidden"}
+          inert={floatingPhase !== "visible" || undefined}
+          aria-hidden={floatingPhase !== "visible" || undefined}
+        >
+          <div id={`${id}-floating-actions`} className="floating-tray" inert={!floatingOpen || undefined} aria-hidden={!floatingOpen || undefined}>
+            <button type="button" className="button secondary floating-action floating-action-reset" disabled={busy || !canReset} onClick={resetDraft}><ActionIcon name="reset" />Reset</button>
+            <button type="submit" className="button primary floating-action floating-action-submit" disabled={busy || overLimit || empty} aria-busy={busy}><ActionIcon name={busy ? "loading" : "publish"} />{busy ? "Working…" : "Publish"}</button>
+          </div>
+          <button
+            ref={floatingToggleRef}
+            type="button"
+            className="floating-dock-toggle"
+            aria-expanded={floatingOpen}
+            aria-controls={`${id}-floating-actions`}
+            aria-label={floatingOpen ? "Close quick actions" : "Open quick actions"}
+            onClick={() => setFloatingOpen((value) => !value)}
+          >
+            <span className="floating-dock-icon" aria-hidden="true"><ActionIcon name="plus" /></span>
+            {!empty && !overLimit && !floatingOpen && <span className="floating-dock-dot" aria-hidden="true" />}
+          </button>
+        </div>
+      )}
     </form>
   );
 }
@@ -421,7 +586,7 @@ const HowGuide = memo(function HowGuide({ howExampleHtml, howRef }: { howExample
 
       <h3>Writing and drafts</h3>
       <p>The editor uses CodeMirror with Markdown highlighting, line wrapping, undo, redo, and search. Use <code>Ctrl+F</code> or <code>Cmd+F</code> while the editor is focused to search.</p>
-      <p>Drafts save in this browser about half a second after you stop making changes. New-paste drafts restore when you return. On an edit page, a draft that differs from the published version gives you a restore or discard choice.</p>
+      <p>Drafts save in this browser about half a second after you stop making changes. New-paste drafts restore when you return. Use Reset on a new paste to clear the editor, options, and saved browser draft. On an edit page, a draft that differs from the published version gives you a restore or discard choice.</p>
       <p>Drafts don&apos;t sync to other browsers or devices. Storage can be blocked or cleared, and a crash before autosave may lose recent changes. Keep another copy of important text. A draft clears after a successful publish, save, or delete.</p>
       <p>The status bar counts UTF-8 bytes, not characters. Some characters use more than one byte. Your browser may warn before you close or reload with unsaved changes, but don&apos;t rely on that warning as a backup.</p>
       <p>Preview updates when you open the Preview tab. It sends the text to the server for rendering without publishing it. If preview fails, your text stays in the editor.</p>

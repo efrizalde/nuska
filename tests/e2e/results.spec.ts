@@ -169,3 +169,99 @@ test("deleted result layout and links", async ({ page }) => {
   await result.getByRole("link", { name: "My pastes", exact: true }).click();
   await expect(page).toHaveURL(/\/mine$/);
 });
+
+test("new paste reset clears cached draft and floating dock hides when submit appears", async ({ page, baseURL }) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem("seeded-draft")) {
+      sessionStorage.setItem("seeded-draft", "1");
+      localStorage.setItem("nuska:draft:new", JSON.stringify({
+        title: "Cached title",
+        slug: "cached-slug",
+        expiry: "7d",
+        content: "# Cached heading\n\nCached draft text.",
+        savedAt: "2026-10-09T10:00:00Z",
+      }));
+    }
+  });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/new");
+  await expect(page.locator(".cm-content")).toContainText("Cached draft text.");
+  await expect(page.locator(".workspace-state")).toHaveText("Unsaved changes");
+  const bottomReset = page.locator(".publish-actions").getByRole("button", { name: "Reset", exact: true });
+  await expect(bottomReset).toBeEnabled();
+  await expect(page.locator(".floating-dock")).toHaveAttribute("data-state", "hidden");
+
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await bottomReset.click();
+  await expect(page.locator(".cm-content")).toContainText("Cached draft text.");
+  expect(await page.evaluate(() => localStorage.getItem("nuska:draft:new"))).not.toBeNull();
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await bottomReset.click();
+  await expect(page.locator(".cm-content")).toHaveText("");
+  await expect(page.locator(".workspace-state")).toHaveText("New paste");
+  await expect(page.locator(".workspace-bytes")).toHaveText("0 / 524,288 bytes");
+  await expect(bottomReset).toBeDisabled();
+  expect(await page.evaluate(() => localStorage.getItem("nuska:draft:new"))).toBeNull();
+
+  await page.reload();
+  await expect(page.locator(".cm-content")).toHaveText("");
+  await expect(page.locator(".workspace-state")).toHaveText("New paste");
+
+  await page.locator(".cm-content").fill("# Floating test\n\nReady to publish.");
+  await page.getByRole("tab", { name: "How", exact: true }).click();
+  const dock = page.locator(".floating-dock");
+  const toggle = dock.locator(".floating-dock-toggle");
+  await expect(dock).toHaveAttribute("data-state", "visible");
+  await expect(toggle).toBeVisible();
+  await expect(toggle).toHaveAccessibleName("Open quick actions");
+  await toggle.click();
+  await expect(dock).toHaveAttribute("data-open", "true");
+  await expect(toggle).toHaveAccessibleName("Close quick actions");
+  const toggleBox = await toggle.boundingBox();
+  expect(toggleBox!.width).toBeGreaterThanOrEqual(44);
+  expect(toggleBox!.height).toBeGreaterThanOrEqual(44);
+  expect(toggleBox!.x + toggleBox!.width).toBeGreaterThan(1280 - 48);
+  const floatingReset = dock.getByRole("button", { name: "Reset", exact: true });
+  const floatingPublish = dock.getByRole("button", { name: "Publish", exact: true });
+  await expect(floatingReset).toBeVisible();
+  await expect(floatingPublish).toBeVisible();
+  await expect(floatingReset).toBeEnabled();
+  await expect(floatingPublish).toBeEnabled();
+
+  await floatingReset.focus();
+  await page.keyboard.press("Escape");
+  await expect(dock).toHaveAttribute("data-open", "false");
+  await expect(toggle).toBeFocused();
+
+  await page.getByRole("button", { name: "Publish paste", exact: true }).scrollIntoViewIfNeeded();
+  await expect(dock).toHaveAttribute("data-state", "hidden");
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(dock).toHaveAttribute("data-state", "visible");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByRole("button", { name: "Publish paste", exact: true }).scrollIntoViewIfNeeded();
+  await expect(dock).toHaveAttribute("data-state", "hidden");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(dock).toHaveAttribute("data-state", "visible");
+
+  await toggle.click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await floatingReset.click();
+  await expect(page.locator(".cm-content")).toHaveText("");
+  await expect(page.getByRole("tab", { name: "Text", exact: true })).toHaveAttribute("aria-selected", "true");
+
+  await page.route("**/api/pastes", (route) => route.fulfill({
+    status: 201,
+    contentType: "application/json",
+    body: JSON.stringify({ slug: "floating-publish", url: `${baseURL}/floating-publish`, editKey: "demo-floating-key" }),
+  }));
+  await page.locator(".cm-content").fill("# Published from dock");
+  await page.getByRole("tab", { name: "How", exact: true }).click();
+  await expect(dock).toHaveAttribute("data-state", "visible");
+  await toggle.click();
+  await floatingPublish.click();
+  await expect(page.getByRole("heading", { name: "Your paste is published", exact: true })).toBeVisible();
+});

@@ -8,7 +8,9 @@ import sourceIcon from "@iconify-icons/tabler/file-code";
 import createIcon from "@iconify-icons/tabler/file-plus";
 import loadingIcon from "@iconify-icons/tabler/loader-2";
 import editIcon from "@iconify-icons/tabler/pencil";
+import plusIcon from "@iconify-icons/tabler/plus";
 import retryIcon from "@iconify-icons/tabler/refresh";
+import resetIcon from "@iconify-icons/tabler/rotate-2";
 import publishIcon from "@iconify-icons/tabler/send";
 import deleteIcon from "@iconify-icons/tabler/trash";
 import { Icon } from "@iconify/react/offline";
@@ -22,7 +24,9 @@ const icons = {
   create: createIcon,
   loading: loadingIcon,
   edit: editIcon,
+  plus: plusIcon,
   retry: retryIcon,
+  reset: resetIcon,
   publish: publishIcon,
   delete: deleteIcon,
 };

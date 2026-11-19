@@ -38,6 +38,19 @@ describe("writing workspace", () => {
     expect(html).toContain("Publishing options");
   });
 
+  it("renders reset and a hidden floating quick-actions dock only in create mode", () => {
+    const createHtml = renderToStaticMarkup(<PasteEditor mode="create" />);
+    expect(createHtml).toContain("Reset");
+    expect(createHtml).toContain('class="floating-dock"');
+    expect(createHtml).toContain('data-state="hidden"');
+    expect(createHtml).toContain('aria-label="Open quick actions"');
+
+    const editHtml = renderToStaticMarkup(<PasteEditor mode="edit" slug="demo" initialTitle="Demo" initialContent="Hello" />);
+    expect(editHtml).not.toContain('class="floating-dock"');
+    expect(editHtml).toContain("Delete paste");
+    expect(editHtml).toContain("Save changes");
+  });
+
   it("keeps the guide's privacy and storage limitations visible", () => {
     const html = renderToStaticMarkup(<PasteEditor mode="create" />);
     expect(html).toContain("read-only");

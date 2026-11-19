@@ -20,7 +20,7 @@ export function PublishedResult({ paste, title, notice, onCopy, onNew }: {
 
   function saveKey() {
     if (keySaved) return;
-    rememberPaste({ slug: paste.slug, title, editKey: paste.editKey });
+    rememberPaste({ slug: paste.slug, title: title.trim() || null, editKey: paste.editKey });
     if (savedEditKey(paste.slug) !== paste.editKey) {
       setSaveError("Couldn't save the key in this browser. Copy it somewhere safe, then try again.");
       return;
@@ -64,11 +64,15 @@ export function PublishedResult({ paste, title, notice, onCopy, onNew }: {
             <code>{paste.editKey}</code>
             <button className="button secondary" type="button" onClick={() => onCopy(paste.editKey, "Edit key")}><ActionIcon name="copy" />Copy edit key</button>
             <p className="result-key-help">Save it somewhere safe, like a password manager. Without this key, you can&apos;t edit or delete your paste. We can&apos;t recover it.</p>
-            <div className="remember-key">
+            <div className="remember-key" data-saved={keySaved || undefined}>
+              <div className="remember-key-header">
+                <span className="remember-key-title">Quick access in this browser</span>
+                <span className="remember-key-tag">{keySaved ? "Saved" : "Optional"}</span>
+              </div>
               <div className="remember-key-actions">
-                <button ref={saveButton} className="button secondary remember-key-save" type="button" aria-disabled={keySaved || undefined} aria-describedby="remember-key-help" data-saved={keySaved || undefined} onClick={saveKey}>
-                  <ActionIcon name={keySaved ? "check" : "save"} />
-                  <span aria-live="polite">{keySaved ? "Saved in this browser" : "Save the edit key in this browser"}</span>
+                <button ref={saveButton} className="button remember-key-save" type="button" aria-disabled={keySaved || undefined} aria-describedby="remember-key-help" data-saved={keySaved || undefined} onClick={saveKey}>
+                  <span className="remember-key-icon" aria-hidden="true"><ActionIcon name={keySaved ? "check" : "save"} /></span>
+                  <span className="remember-key-label" aria-live="polite">{keySaved ? "Saved in this browser" : "Save the edit key in this browser"}</span>
                 </button>
                 {keySaved && <button className="button secondary remember-key-remove" type="button" aria-label="Remove the edit key from this browser" onClick={removeKey}>Remove</button>}
               </div>
