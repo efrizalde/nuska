@@ -22,7 +22,7 @@ export interface RateLimiter {
   blocked(action: LimitAction, key: string): Promise<boolean>;
 }
 
-export function clientIp(request: Request): string {
+export function clientIp(request: { headers: Pick<Headers, "get"> }): string {
   return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown";
 }
 
@@ -112,6 +112,7 @@ export async function limitCheck(request: Request, action: LimitAction): Promise
   if (await rateLimiter().blocked(action, keyFor(action, clientIp(request)))) throw new PasteError("rate_limited");
 }
 
-export async function limitAdminLogin(): Promise<void> {
-  await rateLimiter().hit("admin:login", keyFor("admin:login", "global"));
+/** Counted per client, so strangers guessing passwords can't lock the admin out. */
+export async function limitAdminLogin(headers: Pick<Headers, "get">): Promise<void> {
+  await rateLimiter().hit("admin:login", keyFor("admin:login", clientIp({ headers })));
 }
