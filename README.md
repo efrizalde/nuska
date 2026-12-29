@@ -9,6 +9,7 @@
 [![License: MIT](https://img.shields.io/github/license/efrizalde/nuska)](LICENSE)
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org)
 [![Bun](https://img.shields.io/badge/Bun-1.3-f9f1e1?logo=bun&logoColor=black)](https://bun.sh)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fefrizalde%2Fnuska&project-name=nuska&repository-name=nuska&env=FIREBASE_PROJECT_ID%2CFIREBASE_CLIENT_EMAIL%2CFIREBASE_PRIVATE_KEY%2CEDIT_KEY_PEPPER%2CRATE_LIMIT_SECRET&envDescription=Three%20values%20from%20your%20Firebase%20service%20account%2C%20and%20two%20different%20random%20secrets%20of%20at%20least%2032%20bytes.&envLink=https%3A%2F%2Fgithub.com%2Fefrizalde%2Fnuska%23deployment-vercel)
 
 <a href="https://nuska.efri.day">
   <picture>
@@ -96,17 +97,31 @@ The demo project ID prevents accidental live Firestore access. Start the emulato
 
 ## Deployment (Vercel)
 
-Zero-config Next.js deploy. Import the repo, then set env vars in the Vercel project:
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fefrizalde%2Fnuska&project-name=nuska&repository-name=nuska&env=FIREBASE_PROJECT_ID%2CFIREBASE_CLIENT_EMAIL%2CFIREBASE_PRIVATE_KEY%2CEDIT_KEY_PEPPER%2CRATE_LIMIT_SECRET&envDescription=Three%20values%20from%20your%20Firebase%20service%20account%2C%20and%20two%20different%20random%20secrets%20of%20at%20least%2032%20bytes.&envLink=https%3A%2F%2Fgithub.com%2Fefrizalde%2Fnuska%23deployment-vercel)
+
+Before you click, set up Firebase:
+
+1. Create a project at [console.firebase.google.com](https://console.firebase.google.com).
+2. Under Build → Firestore Database, create a database in Native mode.
+3. Under Project settings → Service accounts, generate a private key. Keep the JSON file private.
+
+The button copies the repo to your GitHub account and asks for the three Firebase values and two secrets. Run this twice to make the secrets:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+```
+
+You can also import the repo yourself. Either way, these are the variables:
 
 - `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`: service-account JSON from Firebase Console → Project settings → Service accounts. Keep the private key's `\n` escapes.
-- `APP_URL`: canonical HTTPS origin (e.g. `https://yourdomain.vercel.app`).
+- Optional on Vercel: `APP_URL`, your canonical HTTPS origin. Without it, the app uses the project's Vercel production domain. If publishing fails, set `APP_URL` or turn on **Enable access to System Environment Variables** in the project settings.
 - `EDIT_KEY_PEPPER`, `RATE_LIMIT_SECRET`: two independent ≥32-byte random secrets.
 - Optional: `ADMIN_PASSWORD`, a separate random password of at least 32 bytes. Without it, production admin sign-in is disabled.
 - Optional: `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` (both or neither).
 - Do **not** set `FIRESTORE_EMULATOR_HOST` in production.
 - Rate limits use the client IP from `X-Forwarded-For`, which Vercel sets. If you host it elsewhere, run it behind a proxy that overwrites that header.
 
-Also required once in the Firebase project: **Firestore Database** in Native mode (Console → Build → Firestore Database → Create database). Rate limiting stores fixed-window counters in a `rate_limits` collection; enabling Firestore TTL on the `expiresAt` field is optional cleanup, windows self-expire logically.
+Rate limiting stores fixed-window counters in a `rate_limits` collection; enabling Firestore TTL on the `expiresAt` field is optional cleanup, windows self-expire logically.
 
 Production write/preview endpoints fail closed (503) if `RATE_LIMIT_SECRET` or Firebase credentials are missing.
 

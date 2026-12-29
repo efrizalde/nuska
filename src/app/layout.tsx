@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "../components/site-header";
 import { shareImage } from "../lib/metadata";
+import { configuredUrl } from "../lib/site-url";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(new URL(process.env.APP_URL || "http://localhost:3000").origin),
+  metadataBase: new URL(new URL(configuredUrl() || "http://localhost:3000").origin),
   title: { default: "Nuska | Publish and share Markdown", template: "%s · Nuska" },
   description: "Publish Markdown as an unlisted page with highlighted code, tables, math, and Mermaid diagrams. No account needed.",
   openGraph: {
