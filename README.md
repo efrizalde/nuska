@@ -37,6 +37,8 @@ Write Markdown, get a public URL and a secret edit key. The link is unlisted, no
 - No accounts. An edit key is generated per paste, shown once
 - Custom slugs, or a smart slug built from your title
 - Expiry: 1 hour, 1 day, 7 days, 30 days, or never
+- Live countdown on pastes with an expiry
+- Save as PDF through the browser's print window, with selectable text and drawn diagrams
 - Raw Markdown at `/your-paste/raw`
 - Draft autosave to your browser, restored on reload
 - `/mine` lists pastes you chose to remember in this browser

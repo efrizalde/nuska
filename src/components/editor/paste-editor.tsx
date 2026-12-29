@@ -598,11 +598,13 @@ const HowGuide = memo(function HowGuide({ howExampleHtml, howRef }: { howExample
 
       <h3>Expiry, editing, and deletion</h3>
       <p>Choose Never expires, 1 hour, 1 day, 7 days, or 30 days. The period starts when you publish. On an edit page, Keep current expiry leaves the existing deadline alone; choosing another period starts it from when you save.</p>
+      <p>A published paste shows the time left before it expires, or Never expires.</p>
       <p>Expired pastes can&apos;t be read, edited, or brought back by changing their expiry. Raw and API reads return HTTP 410 while an expired record remains in storage, then 404 after it&apos;s removed.</p>
       <p>Publishing gives you an edit key on the success screen. Save it before leaving. Nuska stores a hash on the server and can&apos;t recover or reset the key. Without it, you can&apos;t edit or delete the paste.</p>
       <p>Choose Save the edit key in this browser to add the paste to <Link href="/mine">My pastes</Link>. This is optional. Anyone using the same browser profile can access saved keys, and clearing site data removes them. Keep a separate copy if you need edit access later.</p>
       <p>Open Edit on a published paste to change its text, title, or expiry. Enter your key, or use the one saved in this browser, then choose Save changes. Delete paste asks for confirmation and permanently removes the paste. Removing an entry from My pastes only forgets the local key; it doesn&apos;t delete the published paste.</p>
       <p>Open Raw on a published paste to read its original Markdown at <code>/your-slug/raw</code>. You don&apos;t need an edit key to read or copy it.</p>
+      <p>Choose Save as PDF on a published paste to open your browser&apos;s print window, then pick its PDF option. Nuska loads the images and draws the diagrams first, so a long paste can take a moment. If you use the browser&apos;s print shortcut instead, diagrams you haven&apos;t scrolled to print as source.</p>
 
       <h3>Limits and privacy</h3>
       <ul>

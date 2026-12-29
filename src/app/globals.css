@@ -29,29 +29,32 @@
 ::-webkit-scrollbar-thumb { background: var(--control); border-radius: 4px; }
 ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
 
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --page: #101d1c;
-  --page-edge: #2a4b46;
-  --ink: #e4efeb;
-  --muted: #a9beb6;
-  --surface: rgb(25 43 39 / 91%);
-  --paper: #1b2e29;
-  --soft: #263e36;
-  --line: #49655a;
-  --control: #829e90;
-  --accent: #a5d9c2;
-  --accent-ink: #15382b;
-  --selection: #3f6353;
-  --error: #ffb5ad;
-  --warning: #e6c58d;
-  --shadow: rgb(0 0 0 / 25%);
-  --code-bg: #111c1a;
-  --code-ink: #e6f1eb;
-  --code-bar: #172724;
+/* Dark palettes are screen only, so printed pages and PDFs always use the light one. */
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #101d1c;
+    --page-edge: #2a4b46;
+    --ink: #e4efeb;
+    --muted: #a9beb6;
+    --surface: rgb(25 43 39 / 91%);
+    --paper: #1b2e29;
+    --soft: #263e36;
+    --line: #49655a;
+    --control: #829e90;
+    --accent: #a5d9c2;
+    --accent-ink: #15382b;
+    --selection: #3f6353;
+    --error: #ffb5ad;
+    --warning: #e6c58d;
+    --shadow: rgb(0 0 0 / 25%);
+    --code-bg: #111c1a;
+    --code-ink: #e6f1eb;
+    --code-bar: #172724;
+  }
 }
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --page: #101d1c;
@@ -416,8 +419,13 @@ select.field option { background: var(--paper); color: var(--ink); }
   .site-footer { flex-direction: row; justify-content: space-between; gap: 1rem; }
   .footer-copyright { order: -1; }
 }
-.reader { position: relative; padding: 4rem clamp(1.25rem, 4vw, 3.5rem) clamp(1.25rem, 4vw, 3.5rem); }
-.reader-actions { position: absolute; top: .875rem; right: .875rem; display: flex; gap: .25rem; }
+.reader { padding: .875rem clamp(1.25rem, 4vw, 3.5rem) clamp(1.25rem, 4vw, 3.5rem); }
+.reader-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; max-width: 48rem; margin: 0 auto 2rem; padding-block-end: .75rem; border-bottom: 1px solid var(--line); }
+.reader-status { min-width: 0; font-size: .8125rem; line-height: 1.5; color: var(--muted); }
+.reader-expiry { display: flex; align-items: center; gap: .375rem; color: var(--ink); font-size: .875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.reader-expiry .action-icon { flex-shrink: 0; color: var(--muted); }
+.reader-expiry[data-soon], .reader-expiry[data-soon] .action-icon { color: var(--warning); }
+.reader-actions { display: flex; gap: .25rem; margin-inline: auto -.8125rem; }
 .reader-actions :is(a, button) { display: inline-grid; place-items: center; inline-size: 44px; block-size: 44px; padding: 0; color: var(--copy-feedback, var(--muted)); border: 1px solid transparent; border-radius: .625rem; background: transparent; transition: color 140ms, background-color 140ms, border-color 140ms; }
 .reader-actions [data-state="copied"] { --copy-feedback: var(--accent); }
 .reader-actions [data-state="failed"] { --copy-feedback: var(--error); }
@@ -482,8 +490,8 @@ select.field option { background: var(--paper); color: var(--ink); }
 .markdown-body pre:focus-visible { outline-offset: -2px; }
 .markdown-body pre code { padding: 0; border: 0; color: inherit; background: transparent; font-size: inherit; white-space: pre; }
 .markdown-body .code-token { color: var(--code-light); }
-:root[data-theme="dark"] .markdown-body .code-token { color: var(--code-dark); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .markdown-body .code-token { color: var(--code-dark); } }
+@media screen { :root[data-theme="dark"] .markdown-body .code-token { color: var(--code-dark); } }
+@media screen and (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .markdown-body .code-token { color: var(--code-dark); } }
 .markdown-body .table-scroll { min-width: 0; max-width: 100%; overflow-x: auto; margin-block: 1.625rem; border: 1px solid var(--line); border-radius: .625rem; scrollbar-width: thin; scrollbar-color: var(--control) var(--paper); }
 .markdown-body .table-scroll:focus-visible { outline-offset: 3px; }
 .markdown-body table { width: 100%; border-collapse: collapse; font-size: .9375rem; line-height: 1.65; }
@@ -553,4 +561,30 @@ html:has(.diagram-fullscreen[open]) { overflow: hidden; }
   .button:active:not(:disabled), .button.remember-key-save:hover:not([aria-disabled="true"]), .button.remember-key-save:hover:not([aria-disabled="true"]) .remember-key-icon { transform: none; }
   .action-icon.is-spinning { animation: none; }
   .remember-key-save[data-saved="true"] .action-icon { animation: none; }
+}
+
+@page { margin: 16mm 15mm; }
+@media print {
+  body { min-height: 0; background: none; }
+  .site-header, .site-footer, .reader-bar, .diagram-fullscreen, .markdown-body :is(.code-copy, .diagram-actions) { display: none; }
+  .app-shell, .markdown-body { width: auto; max-width: none; }
+  .reader { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; }
+  .markdown-body { font-size: 11pt; line-height: 1.6; print-color-adjust: exact; }
+  .markdown-body h1 { font-size: 24pt; }
+  .markdown-body h2 { font-size: 18pt; }
+  .markdown-body h3 { font-size: 14pt; }
+  .markdown-body :is(h1, h2, h3, h4, h5, h6, .code-header) { break-after: avoid; break-inside: avoid; }
+  .markdown-body :where(p, li, blockquote) { orphans: 3; widows: 3; }
+  .markdown-body :is(img, tr, .katex-display, .mermaid-diagram) { break-inside: avoid; }
+  .markdown-body :is(img, .mermaid-diagram svg) { max-height: 240mm; }
+  .markdown-body img { width: auto; }
+  .markdown-body .code-frame { box-decoration-break: clone; }
+  .markdown-body .code-header { min-height: 0; padding-block: .375rem; }
+  .markdown-body :is(pre, .table-scroll, .katex-display, .mermaid-diagram) { overflow: visible; }
+  .markdown-body pre { font-size: 9pt; line-height: 1.55; }
+  .markdown-body pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .markdown-body table { font-size: 9.5pt; }
+  .markdown-body :where(th, td) { min-width: 0; padding: .4rem .6rem; }
+  .markdown-body .mermaid-diagram svg { transform: none !important; }
+  .markdown-body .mermaid-diagram:not([data-state="rendered"]), .markdown-body .mermaid-diagram[data-state="rendered"] + .diagram-source, .markdown-body .diagram-source summary { display: none; }
 }
