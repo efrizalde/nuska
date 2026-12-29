@@ -527,6 +527,8 @@ html:has(.diagram-fullscreen[open]) { overflow: hidden; }
 .markdown-body .diagram-source summary { min-height: 44px; padding: .75rem 1.25rem; font-size: .75rem; color: var(--muted); }
 .markdown-body .diagram-source summary:hover { color: var(--ink); }
 .markdown-body .render-notice { color: var(--error); padding: .75rem 1rem; border: 1px solid var(--error); border-radius: .5rem; font-size: .875rem; }
+.markdown-body .render-source { margin-block: 1.5rem 0; border: 1px solid var(--line); border-radius: .875rem; }
+.markdown-body .render-source code { white-space: pre-wrap; overflow-wrap: anywhere; }
 .markdown-body sup { font-size: .75em; line-height: 0; }
 .markdown-body [data-footnote-ref] { padding-inline: .125em; text-decoration: none; font-weight: 650; }
 .markdown-body [data-footnote-backref] { display: inline-block; padding-inline: .3rem; text-decoration: none; }

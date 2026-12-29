@@ -1,5 +1,6 @@
 import "server-only";
 import type { Element, ElementContent, Root } from "hast";
+import type { Root as MdastRoot } from "mdast";
 import rehypeKatex from "rehype-katex";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import rehypeSlug from "rehype-slug";
@@ -59,8 +60,11 @@ const aliases: Record<string, string> = {
 const supported = new Set<string>(languages);
 const themes = { light: "github-light-high-contrast", dark: "github-dark-high-contrast" } as const;
 let highlighter: ReturnType<typeof createHighlighter> | undefined;
+let instance: Awaited<ReturnType<typeof createHighlighter>> | undefined;
 
 const MERMAID_MAX_BYTES = 50 * 1024;
+// Later blocks stay readable without colors. A fixed size keeps preview and published output the same.
+const HIGHLIGHT_MAX_CHARACTERS = 256 * 1024;
 
 function codeText(code: Element): string {
   return code.children.filter((child): child is ElementContent & { type: "text"; value: string } => child.type === "text").map((child) => child.value).join("");
@@ -111,40 +115,85 @@ function prepareMermaid() {
   };
 }
 
+type CodeBlock = { code: Element; language: string; source: string };
+
+function highlighterReady(names: string[]): boolean {
+  if (!instance) return false;
+  const loaded = new Set<string>(instance.getLoadedLanguages());
+  return names.every((name) => loaded.has(name));
+}
+
+async function loadLanguages(names: string[]): Promise<void> {
+  if (!names.length || highlighterReady(names)) return;
+  try {
+    highlighter ??= createHighlighter({ themes: Object.values(themes), langs: [] });
+    instance = await highlighter;
+    const loaded = new Set<string>(instance.getLoadedLanguages());
+    const missing = [...new Set(names)].filter((name) => !loaded.has(name));
+    if (missing.length) await instance.loadLanguage(...(missing as (typeof languages)[number][]));
+  } catch {
+    resetHighlighter();
+  }
+}
+
+export function resetHighlighter(): void {
+  instance?.dispose();
+  highlighter = undefined;
+  instance = undefined;
+}
+
+/** Loads what a parsed document needs, so the rest of the pipeline can run synchronously. */
+export async function loadHighlighter(tree: MdastRoot): Promise<void> {
+  const names: string[] = [];
+  visit(tree, "code", ({ lang }) => {
+    const name = aliases[lang ?? ""] ?? lang ?? "";
+    if (supported.has(name)) names.push(name);
+  });
+  await loadLanguages(names);
+}
+
+function highlightBlocks(blocks: CodeBlock[]): void {
+  if (!instance) return;
+  try {
+    for (const block of blocks) {
+      const lines = instance.codeToTokensWithThemes(block.source, { lang: block.language as (typeof languages)[number], themes, tokenizeMaxLineLength: 1000, tokenizeTimeLimit: 0 });
+      const children: ElementContent[] = [];
+      for (const [index, line] of lines.entries()) {
+        if (index) children.push({ type: "text", value: "\n" });
+        for (const token of line) children.push({
+          type: "element", tagName: "span",
+          properties: { className: ["code-token"], style: `--code-light:${tokenColor(token.variants.light.color, "light")};--code-dark:${tokenColor(token.variants.dark.color, "dark")}` },
+          children: [{ type: "text", value: token.content }],
+        });
+      }
+      block.code.children = children;
+    }
+  } catch {
+    resetHighlighter();
+  }
+}
+
 function highlightCode() {
-  return async (tree: Root) => {
-    const blocks: { code: Element; language: string; source: string }[] = [];
+  return (tree: Root, file: { data: Record<string, unknown> }): Promise<void> | undefined => {
+    const blocks: CodeBlock[] = [];
+    let budget = HIGHLIGHT_MAX_CHARACTERS;
     visit(tree, "element", (pre) => {
       if (pre.tagName !== "pre") return;
       const code = pre.children.find((child): child is Element => child.type === "element" && child.tagName === "code");
       if (!code) return;
       const language = codeLanguage(code);
       const normalized = aliases[language] ?? language;
-      if (language !== "mermaid" && supported.has(normalized)) blocks.push({ code, language: normalized, source: codeText(code) });
+      if (language === "mermaid" || !supported.has(normalized)) return;
+      const source = codeText(code);
+      budget -= source.length;
+      if (budget >= 0) blocks.push({ code, language: normalized, source });
     });
+    const names = blocks.map((block) => block.language);
     if (!blocks.length) return;
-    try {
-      highlighter ??= createHighlighter({ themes: Object.values(themes), langs: [] });
-      const instance = await highlighter;
-      const loaded = new Set<string>(instance.getLoadedLanguages());
-      const missing = [...new Set(blocks.map((block) => block.language))].filter((lang) => !loaded.has(lang));
-      if (missing.length) await instance.loadLanguage(...(missing as (typeof languages)[number][]));
-      for (const block of blocks) {
-        const lines = instance.codeToTokensWithThemes(block.source, { lang: block.language as (typeof languages)[number], themes, tokenizeMaxLineLength: 1000, tokenizeTimeLimit: 0 });
-        const children: ElementContent[] = [];
-        for (const [index, line] of lines.entries()) {
-          if (index) children.push({ type: "text", value: "\n" });
-          for (const token of line) children.push({
-            type: "element", tagName: "span",
-            properties: { className: ["code-token"], style: `--code-light:${tokenColor(token.variants.light.color, "light")};--code-dark:${tokenColor(token.variants.dark.color, "dark")}` },
-            children: [{ type: "text", value: token.content }],
-          });
-        }
-        block.code.children = children;
-      }
-    } catch {
-      highlighter = undefined;
-    }
+    if (highlighterReady(names)) return void highlightBlocks(blocks);
+    // Plain code is better than failing a synchronous render when highlighting couldn't load.
+    if (file.data.synchronous) return;
+    return loadLanguages(names).then(() => highlightBlocks(blocks));
   };
 }
 

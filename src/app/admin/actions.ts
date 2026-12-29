@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { deleteAdminPaste } from "../../lib/admin/pastes";
 import { adminEnabled, changeAdminPassword, endAdminSession, matchesAdminPassword, startAdminSession } from "../../lib/admin/session";
@@ -10,7 +11,7 @@ import { adminUrl, parseAdminSlug } from "./location";
 export async function signIn(form: FormData) {
   if (!adminEnabled()) redirect("/admin");
   try {
-    await limitAdminLogin();
+    await limitAdminLogin(await headers());
   } catch (error) {
     redirect(error instanceof PasteError && error.code === "rate_limited" ? "/admin?status=limited" : "/admin?status=unavailable");
   }
@@ -28,7 +29,7 @@ export async function signIn(form: FormData) {
 export async function updatePassword(_previous: string, form: FormData): Promise<string> {
   let result: string;
   try {
-    await limitAdminLogin();
+    await limitAdminLogin(await headers());
     if (form.get("newPassword") !== form.get("confirmPassword")) return "mismatch";
     result = await changeAdminPassword(form.get("currentPassword"), form.get("newPassword"));
   } catch (error) {

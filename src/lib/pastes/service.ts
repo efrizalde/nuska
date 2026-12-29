@@ -12,7 +12,8 @@ function publicPaste({ slug, title, content, createdAt, updatedAt, expiresAt }: 
 }
 
 function deriveTitle(content: string): string | null {
-  const heading = /^#{1,6}\s+(.+?)\s*#*\s*$/m.exec(content)?.[1];
+  // Trim in steps on a short slice. One regex for the whole heading backtracks for seconds on long runs of spaces.
+  const heading = /^#{1,6}[ \t]+(\S.*)$/m.exec(content)?.[1]?.slice(0, 1000).trimEnd().replace(/#+$/, "").trimEnd();
   const text = heading?.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[`*_~#]/g, "").trim();
   return text ? text.slice(0, 200) : null;
 }

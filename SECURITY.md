@@ -1,4 +1,13 @@
-# Dependency security maintenance
+# Security
+
+## Reporting a vulnerability
+
+Please don't open a public issue. Use **Report a vulnerability** on this
+repository's Security tab to send a private report. Include the steps to
+reproduce it and what an attacker could do. Test against your own local copy,
+not other people's pastes or the live site.
+
+## Dependency security maintenance
 
 Use Node.js 24.22.1 or a later patched Node 24 release. Volta, `.nvmrc`, and CI
 select 24.22.1. Hosting providers must supply at least that patch version;
@@ -10,7 +19,7 @@ as the direct import. OpenTelemetry Core 2.12.0 and UUID 11.1.1 override older
 Firebase CLI transitive requirements; `bun run test:security` checks the trace
 propagation, baggage limits, Pub/Sub construction, and UUID v4 compatibility.
 
-## Braces CVE-2026-93687
+### Braces CVE-2026-93687
 
 No patched npm release exists as of 22 October 2026. The checked-in Bun patch
 limits parser nesting and recursive compile, expand, and stringify AST walks
