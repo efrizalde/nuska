@@ -6,6 +6,9 @@ import saveIcon from "@iconify-icons/tabler/device-floppy";
 import viewIcon from "@iconify-icons/tabler/eye";
 import sourceIcon from "@iconify-icons/tabler/file-code";
 import createIcon from "@iconify-icons/tabler/file-plus";
+import pdfIcon from "@iconify-icons/tabler/file-type-pdf";
+import expiryIcon from "@iconify-icons/tabler/hourglass";
+import infinityIcon from "@iconify-icons/tabler/infinity";
 import loadingIcon from "@iconify-icons/tabler/loader-2";
 import editIcon from "@iconify-icons/tabler/pencil";
 import plusIcon from "@iconify-icons/tabler/plus";
@@ -22,6 +25,9 @@ const icons = {
   view: viewIcon,
   source: sourceIcon,
   create: createIcon,
+  pdf: pdfIcon,
+  expiry: expiryIcon,
+  infinity: infinityIcon,
   loading: loadingIcon,
   edit: editIcon,
   plus: plusIcon,

@@ -10,6 +10,7 @@ import { adminFirestore } from "../../src/lib/firebase/admin";
 import { FirestorePasteRepository } from "../../src/lib/pastes/firestore-repository";
 
 vi.mock("server-only", () => ({}));
+vi.mock("next/navigation", async (original) => ({ ...await original<typeof import("next/navigation")>(), useRouter: () => ({ refresh: vi.fn() }) }));
 
 const enabled = Boolean(process.env.FIRESTORE_EMULATOR_HOST);
 const keys: string[] = [];
@@ -54,6 +55,7 @@ describe.runIf(enabled)("paste HTTP handlers", () => {
     expect(page).toContain(await renderMarkdownHtml(source));
     expect(page).toContain('id="user-content-halo-世界"');
     expect(page).toContain('class="markdown-body"');
+    expect(page).toContain("Never expires");
     expect((await generateMetadata(context(name))).robots).toEqual({ index: false, follow: false });
     expect((await PATCH(request("PATCH", { content: "Changed" }, "invalid"), context(name))).status).toBe(403);
     const updated = await PATCH(request("PATCH", { content: "Changed" }, data.editKey), context(name));

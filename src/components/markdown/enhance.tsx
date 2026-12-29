@@ -12,6 +12,24 @@ const utf8 = new TextEncoder();
 const MERMAID_MAX_BYTES = 50 * 1024;
 let diagramId = 0;
 let diagramQueue: Promise<void> = Promise.resolve();
+const PRINT_IMAGE_WAIT_MS = 10_000;
+const diagramPrinters = new WeakMap<HTMLElement, () => Promise<void>>();
+
+/** Loads everything that normally waits for scrolling, so the printed page is complete. */
+export async function prepareForPrint(root: HTMLElement): Promise<void> {
+  const images = [...root.querySelectorAll("img")].map((image) => {
+    image.loading = "eager";
+    return image.complete ? undefined : new Promise<void>((resolve) => {
+      image.addEventListener("load", () => resolve(), { once: true });
+      image.addEventListener("error", () => resolve(), { once: true });
+    });
+  });
+  await Promise.all([
+    Promise.race([Promise.all(images), new Promise((resolve) => setTimeout(resolve, PRINT_IMAGE_WAIT_MS))]),
+    diagramPrinters.get(root)?.(),
+    document.fonts.ready,
+  ]);
+}
 
 function iconSvg(icon: typeof copyIcon, size = 20): SVGSVGElement {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -113,7 +131,9 @@ export function enhanceMarkdown(root: HTMLElement): () => void {
     });
     type Target = (typeof targets)[number];
     let refreshViewport = (): void => {};
+    let printing = false;
     const isNearViewport = (entry: Target) => {
+      if (printing) return true;
       const bounds = entry.target.getBoundingClientRect();
       return bounds.height > 0 && bounds.top <= window.innerHeight + 240 && bounds.bottom >= -240;
     };
@@ -144,12 +164,12 @@ export function enhanceMarkdown(root: HTMLElement): () => void {
       entry.target.append(button);
     };
     const schedule = (entry: Target): void => {
-      if (cancelled || !entry.near || entry.failed || entry.queued || entry.rendered) return;
+      if (cancelled || !(entry.near || printing) || entry.failed || entry.queued || entry.rendered) return;
       entry.queued = true;
       diagramQueue = diagramQueue.then(async () => {
         let phase: "load" | "render" = "load";
         try {
-          if (cancelled || !entry.near || !entry.target.isConnected) return;
+          if (cancelled || !(entry.near || printing) || !entry.target.isConnected) return;
           if (!isNearViewport(entry)) { entry.near = false; return; }
           if (utf8.encode(entry.text).length > MERMAID_MAX_BYTES) {
             showError(entry, "This diagram is over 50 KiB, so it won't render. You can still read and copy the source below.", false);
@@ -162,7 +182,7 @@ export function enhanceMarkdown(root: HTMLElement): () => void {
             entry.target.textContent = "Rendering diagram…";
           }
           const [{ renderAsync }, { default: purify }] = await Promise.all([import("pele/lazy"), import("dompurify")]);
-          if (cancelled || !entry.near || !entry.target.isConnected) return;
+          if (cancelled || !(entry.near || printing) || !entry.target.isConnected) return;
           if (!isNearViewport(entry)) { entry.near = false; return; }
           phase = "render";
           const { svg } = await renderAsync(entry.text, {
@@ -195,6 +215,34 @@ export function enhanceMarkdown(root: HTMLElement): () => void {
         }
       });
     };
+    diagramPrinters.set(root, async () => {
+      printing = true;
+      try {
+        targets.forEach(schedule);
+        await diagramQueue;
+      } finally {
+        printing = false;
+      }
+    });
+    dispose.push(() => diagramPrinters.delete(root));
+
+    // Printing with the browser's own shortcut can't wait for diagrams, so show the source of any that aren't drawn.
+    let opened: HTMLDetailsElement[] = [];
+    const beforePrint = () => {
+      opened = targets.filter(({ rendered, source }) => !rendered && !source.open).map(({ source }) => source);
+      opened.forEach((source) => { source.open = true; });
+    };
+    const afterPrint = () => {
+      opened.forEach((source) => { source.open = false; });
+      opened = [];
+    };
+    window.addEventListener("beforeprint", beforePrint);
+    window.addEventListener("afterprint", afterPrint);
+    dispose.push(() => {
+      window.removeEventListener("beforeprint", beforePrint);
+      window.removeEventListener("afterprint", afterPrint);
+    });
+
     if (typeof IntersectionObserver !== "undefined") {
       const lookup = new Map<HTMLDivElement, Target>(targets.map((entry) => [entry.target, entry]));
       const viewport = new IntersectionObserver((entries) => {
