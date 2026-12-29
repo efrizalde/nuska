@@ -49,7 +49,9 @@ Write Markdown, get a public URL and a secret edit key. The link is unlisted, no
 - Edit keys are hashed server side and never put in URLs
 - Rate limited writes and previews, fail closed in production
 - Optional Cloudflare Turnstile on publish
-- `noindex` on every paste, strict CSP, no third party requests
+- Rendering has a time limit. Markdown that is too complex to format is shown as plain text
+- `noindex` on every paste, and a CSP that blocks outside scripts, frames, and plugins except Turnstile
+- No analytics or ads. Images in a paste load from their own hosts, and Turnstile loads from Cloudflare when enabled
 
 </details>
 
@@ -91,6 +93,7 @@ Zero-config Next.js deploy. Import the repo, then set env vars in the Vercel pro
 - Optional: `ADMIN_PASSWORD`, a separate random password of at least 32 bytes. Without it, production admin sign-in is disabled.
 - Optional: `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` (both or neither).
 - Do **not** set `FIRESTORE_EMULATOR_HOST` in production.
+- Rate limits use the client IP from `X-Forwarded-For`, which Vercel sets. If you host it elsewhere, run it behind a proxy that overwrites that header.
 
 Also required once in the Firebase project: **Firestore Database** in Native mode (Console → Build → Firestore Database → Create database). Rate limiting stores fixed-window counters in a `rate_limits` collection; enabling Firestore TTL on the `expiresAt` field is optional cleanup, windows self-expire logically.
 
