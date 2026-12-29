@@ -1,5 +1,6 @@
 import "server-only";
 import { adminFirestore } from "../firebase/admin";
+import { configuredUrl } from "../site-url";
 import { FirestorePasteRepository } from "./firestore-repository";
 import { PasteError } from "./model";
 import { PasteService } from "./service";
@@ -15,7 +16,7 @@ export function editKeyPepper(): string {
 }
 
 export function appOrigin(): string {
-  const value = process.env.APP_URL;
+  const value = configuredUrl();
   if (!value) throw new PasteError("unavailable");
   let url: URL;
   try { url = new URL(value); } catch { throw new PasteError("unavailable"); }
