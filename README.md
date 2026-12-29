@@ -9,6 +9,7 @@
 [![License: MIT](https://img.shields.io/github/license/efrizalde/nuska)](LICENSE)
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org)
 [![Bun](https://img.shields.io/badge/Bun-1.3-f9f1e1?logo=bun&logoColor=black)](https://bun.sh)
+
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fefrizalde%2Fnuska&project-name=nuska&repository-name=nuska&env=FIREBASE_PROJECT_ID%2CFIREBASE_CLIENT_EMAIL%2CFIREBASE_PRIVATE_KEY%2CEDIT_KEY_PEPPER%2CRATE_LIMIT_SECRET&envDescription=Three%20values%20from%20your%20Firebase%20service%20account%2C%20and%20two%20different%20random%20secrets%20of%20at%20least%2032%20bytes.&envLink=https%3A%2F%2Fgithub.com%2Fefrizalde%2Fnuska%23deployment-vercel)
 
 <a href="https://nuska.efri.day">
