@@ -10,8 +10,12 @@
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org)
 [![Bun](https://img.shields.io/badge/Bun-1.3-f9f1e1?logo=bun&logoColor=black)](https://bun.sh)
 
-<img src="./.github/readme-images/editor.png" alt="Nuska editor" />
-<img src="./.github/readme-images/example.png" alt="Rendered Markdown example" width="560" />
+<a href="https://nuska.efri.day">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="./.github/readme-images/demo-still.png" />
+    <img src="./.github/readme-images/demo.webp" width="100%" alt="Demo: Markdown is typed in the Nuska editor, previewed, published to a link, given an expiry time, and saved as a PDF. Three scenes then show 18 more features, covering Markdown formatting, publishing options, and safety. The features are listed below." />
+  </picture>
+</a>
 
 </div>
 
@@ -23,7 +27,8 @@ Write Markdown, get a public URL and a secret edit key. The link is unlisted, no
 <summary><h3>Markdown</h3></summary>
 
 - Full GFM: tables, task lists, strikethrough, autolinks, footnotes
-- Shiki highlighting for 24 languages, with light and dark themes
+- Preview uses the same renderer as the published page
+- Shiki highlighting for 24 languages, with light and dark themes and a copy button
 - KaTeX math, inline and display
 - Mermaid syntax rendered with Pele: viewport-lazy loading, CSS-variable themes, fullscreen, drag to pan, Ctrl/Cmd+wheel to zoom, and keyboard `+`, `-`, `0`, and arrow controls. Diagram links and images are disabled; SVG output is sanitized with DOMPurify. Each diagram is limited to 50 KiB UTF-8 source, 500 edges, and 4,000,000 SVG characters.
 - Sanitized output only. No raw HTML, scripts, or embeds
@@ -41,15 +46,19 @@ Write Markdown, get a public URL and a secret edit key. The link is unlisted, no
 - Save as PDF through the browser's print window, with selectable text and drawn diagrams
 - Raw Markdown at `/your-paste/raw`
 - Draft autosave to your browser, restored on reload
+- Edit or delete a paste with its edit key until it expires
 - `/mine` lists pastes you chose to remember in this browser
+- Link previews with the paste's title and opening text
+- Light, dark, and system themes
+- Up to 512 KiB of Markdown per paste
 
 </details>
 
-<details>
+<details open>
 <summary><h3>Safety</h3></summary>
 
 - Edit keys are hashed server side and never put in URLs
-- Rate limited writes and previews, fail closed in production
+- Rate limits on publishing, editing, deleting, previews, and wrong edit keys. Production refuses these requests if the limiter isn't configured
 - Optional Cloudflare Turnstile on publish
 - Rendering has a time limit. Markdown that is too complex to format is shown as plain text
 - `noindex` on every paste, and a CSP that blocks outside scripts, frames, and plugins except Turnstile
